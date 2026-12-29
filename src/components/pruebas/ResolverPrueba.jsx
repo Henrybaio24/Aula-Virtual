@@ -4,6 +4,8 @@ import { db } from "../../config/firebase";
 import PantallaCompleta from "../ui/PantallaCompleta";
 import { boton, campo, finDe, intentar } from "../ui/Comunes";
 import { extras, ResponderExtra } from "./tiposExtra";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
   const clave = `borrador-${resultado.id}`;
@@ -58,6 +60,7 @@ export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
           ),
           estado: "pendiente_revision",
         });
+exito("Enviado correctamente");
       } catch (error) {
         enviado.current = false; // permite volver a intentar
         throw error;
@@ -71,14 +74,14 @@ export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
     if (resta === 0) enviar();
   }, [resta, enLinea]);
 
-  function confirmar() {
+  async function confirmar() {
     const faltan = prueba.preguntas.length - listas;
     if (
-      confirm(
+      (await preguntar(
         faltan
           ? `Te faltan ${faltan} preguntas. ¿Enviar de todos modos?`
           : "¿Enviar la prueba?",
-      )
+      ))
     )
       enviar();
   }

@@ -15,6 +15,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { descargarExcel } from "../notas/reportes";
 import { aviso } from "../ui/Alertas";
 import { boton, campo, datosDe, fechaLocal, intentar } from "../ui/Comunes";
+import { confirmar as preguntar } from "../ui/Alertas";
 
 // Se lee una sola vez (no queda escuchando) para gastar poco
 const leer = async (nombre) =>
@@ -80,7 +81,7 @@ export default function Periodos() {
     cargar();
   }, []);
 
-  function cerrar(e) {
+  async function cerrar(e) {
     e.preventDefault();
     const { nombre, inicio, fin } = datosDe(e);
     if (fin < inicio)
@@ -88,11 +89,11 @@ export default function Periodos() {
     const id = nombre.trim().replaceAll("/", "-");
     const repetido = cerrados.some((c) => c.periodo === id);
     if (
-      !confirm(
+      !(await preguntar(
         repetido
           ? `El periodo ${id} ya está cerrado. ¿Reemplazar su resumen?`
           : `¿Cerrar el periodo ${id}? No se borra ningún dato.`,
-      )
+      ))
     )
       return;
     setCerrando(true);
@@ -201,14 +202,14 @@ export default function Periodos() {
     }).finally(() => setCerrando(false));
   }
 
-  function iniciar(e) {
+  async function iniciar(e) {
     e.preventDefault();
     const { nombre, inicio } = datosDe(e);
     const id = nombre.trim().replaceAll("/", "-");
     if (cerrados.some((c) => c.periodo === id))
       return aviso("Ese periodo ya está cerrado, usa otro nombre");
     if (
-      !confirm(`¿Iniciar ${id}? Notas y asistencia empezarán desde esa fecha.`)
+      !(await preguntar(`¿Iniciar ${id}? Notas y asistencia empezarán desde esa fecha.`))
     )
       return;
     intentar(async () => {

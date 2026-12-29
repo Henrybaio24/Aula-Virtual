@@ -19,6 +19,8 @@ import {
 
 import { useEscala } from "../notas/escala";
 import { aviso } from "../ui/Alertas";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 export default function Pruebas({
   claseId,
@@ -86,15 +88,16 @@ export default function Pruebas({
     });
   }
 
-  function eliminar(p) {
+  async function eliminar(p) {
     if (dePrueba(p).length > 0)
       return aviso(
         "No se puede eliminar: esta prueba ya tiene resultados registrados",
       );
-    if (!confirm(`¿Eliminar "${p.titulo}"?`)) return;
+    if (!(await preguntar(`¿Eliminar "${p.titulo}"?`, { peligro: true }))) return;
     intentar(async () => {
       await deleteDoc(doc(db, "pruebas", p.id, "privado", "clave"));
       await deleteDoc(doc(db, "pruebas", p.id));
+exito("Eliminado correctamente");
     });
   }
   return (
@@ -208,7 +211,7 @@ export default function Pruebas({
             {["Disponible", "En curso"].includes(estado(prueba)) ? (
               <button
                 onClick={comenzar}
-                className="bg-[#22C55E] text-[#121212] font-bold px-8 py-3 rounded-full cursor-pointer"
+                className="bg-[#22C55E] text-[#121212] font-bold px-8 py-3 rounded-md cursor-pointer"
               >
                 {dePrueba(prueba)[0] ? "Continuar" : "Comenzar ahora"}
               </button>

@@ -13,6 +13,7 @@ import {
   exportar,
   EditorRespuesta,
 } from "./tiposExtra";
+import { confirmar as preguntar } from "../ui/Alertas";
 
 const tarjeta =
   "border border-[#C9A86C]/60 rounded-2xl p-5 bg-neutral-900 flex flex-col gap-3";
@@ -73,7 +74,7 @@ export default function CrearPrueba({
 
   const cambiar = (id, cambios) =>
     setPreguntas((l) => l.map((p) => (p.id === id ? { ...p, ...cambios } : p)));
-  const salir = () => confirm("¿Salir sin guardar?") && alCerrar();
+  const salir = async () => (await preguntar("¿Salir sin guardar?")) && alCerrar();
 
   function quitarOpcion(p, i) {
     const correcta =
@@ -229,7 +230,7 @@ export default function CrearPrueba({
                 key={tipo}
                 type="button"
                 onClick={() => setPreguntas([...preguntas, nueva(tipo)])}
-                className="flex items-center gap-2 border border-[#C9A86C]/60 rounded-lg px-3 py-2 text-sm cursor-pointer hover:bg-white/5"
+                className="flex items-center gap-2 border border-[#C9A86C]/60 rounded-lg px-4 py-2 text-sm cursor-pointer hover:bg-white/5"
               >
                 <Plus size={16} /> {nombre}
               </button>

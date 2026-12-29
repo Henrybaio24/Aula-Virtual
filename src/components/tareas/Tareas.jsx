@@ -25,6 +25,8 @@ import {
 
 import { aviso } from "../ui/Alertas";
 import SelectorGrupos from "../grupos/SelectorGrupos";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 export default function Tareas({ claseId }) {
   const { usuario } = useAuth();
@@ -62,18 +64,20 @@ export default function Tareas({ claseId }) {
           profesorId: usuario.correo,
           creada: serverTimestamp(),
         });
+exito("Guardado correctamente");
       cerrar();
     });
   }
 
-  function eliminar() {
+  async function eliminar() {
     if (deTarea(modal.item).length > 0)
       return aviso(
         "No se puede eliminar: esta tarea ya tiene entregas o notas registradas",
       );
-    if (!confirm(`¿Eliminar "${modal.item.titulo}"?`)) return;
+    if (!(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))) return;
     intentar(async () => {
       await deleteDoc(doc(db, "tareas", modal.item.id));
+exito("Eliminado correctamente");
       cerrar();
     });
   }

@@ -10,6 +10,8 @@ import {
 import { db } from "../config/firebase";
 import { boton, campo, datosDe } from "../components/ui/Comunes";
 import { extras, ResponderExtra } from "../components/pruebas/tiposExtra";
+import { confirmar as preguntar } from "../components/ui/Alertas";
+import { exito } from "../components/ui/Alertas";
 
 const CLAVE = "diagnostico"; // avance guardado en este equipo
 const leer = () => {
@@ -71,6 +73,7 @@ export default function DiagnosticoPublico() {
         }),
         fecha: serverTimestamp(),
       });
+exito("Enviado correctamente");
       localStorage.removeItem(CLAVE);
       setAvance(null);
       setTerminado(true);
@@ -197,7 +200,7 @@ export default function DiagnosticoPublico() {
         </p>
       )}
       <button
-        onClick={() => confirm("¿Enviar el diagnóstico?") && enviar()}
+        onClick={async () => (await preguntar("¿Enviar el diagnóstico?")) && enviar()}
         className={`${boton} text-lg font-bold`}
       >
         Enviar

@@ -14,6 +14,7 @@ import BotonVolver from "../ui/BotonVolver";
 
 import { entregarTarea, Companeros, Modalidad } from "../grupos/Grupal";
 import { useEscala } from "../notas/escala";
+import { exito } from "../ui/Alertas";
 
 export const fecha = (f) => {
   const d = f?.toDate ? f.toDate() : f;
@@ -78,7 +79,7 @@ export default function DetalleTarea({
     if (!url.startsWith("https://"))
       return alert("El enlace debe empezar con https://");
     if (Date.now() >= limite) return alert("La tarea ya venció");
-    intentar(() => entregarTarea(tarea, usuario, url));
+    intentar(() => entregarTarea(tarea, usuario, url).then(() => exito("Tarea entregada correctamente")));
   }
 
   return (

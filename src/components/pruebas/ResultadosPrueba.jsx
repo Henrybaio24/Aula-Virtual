@@ -6,6 +6,7 @@ import { RevisionProfesor, calcularNota } from "./Revision";
 import { boton, enlace, finDe, intentar } from "../ui/Comunes";
 
 import { useEscala } from "../notas/escala";
+import { confirmar as preguntar } from "../ui/Alertas";
 
 const celda = "p-2 border-b border-neutral-800";
 
@@ -42,11 +43,11 @@ export default function ResultadosPrueba({
     );
   const calificadas = resultados.filter((r) => r.estado === "calificado");
 
-  function publicarRespuestas() {
+  async function publicarRespuestas() {
     if (
-      !confirm(
+      !(await preguntar(
         "Los estudiantes calificados verán las respuestas correctas. Hazlo cuando ya todos hayan rendido la prueba. ¿Continuar?",
-      )
+      ))
     )
       return;
     intentar(async () => {
@@ -138,10 +139,10 @@ export default function ResultadosPrueba({
                   )}
                   {estado(r) === "No envió" && (
                     <button
-                      onClick={() =>
-                        confirm(
+                      onClick={async () =>
+                        (await preguntar(
                           `¿Reabrir para ${r.nombreEstudiante}? Tendrá ${prueba.minutos} minutos desde ahora.`,
-                        ) &&
+                        )) &&
                         intentar(() =>
                           updateDoc(doc(db, "resultadosPruebas", r.id), {
                             reabiertaHasta: Date.now() + prueba.minutos * 60000,

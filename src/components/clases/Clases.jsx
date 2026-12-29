@@ -28,6 +28,8 @@ import {
 import Publicaciones from "./Publicaciones";
 import Tareas from "../tareas/Tareas";
 import Pruebas from "../pruebas/Pruebas";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 // "2026-12-25" -> "25/12/2026"
 const verFecha = (f) => f.split("-").reverse().join("/");
@@ -83,6 +85,7 @@ export default function Clases() {
           nivelId: usuario.nivelId,
           creada: Date.now(),
         });
+exito("Guardado correctamente");
       setModal(null);
     });
   }
@@ -91,10 +94,11 @@ export default function Clases() {
     intentar(async () => {
       if (
         !(await estaVacia(modal.item.id)) ||
-        !confirm(`¿Eliminar "${modal.item.titulo}"?`)
+        !(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))
       )
         return;
       await deleteDoc(doc(db, "clases", modal.item.id));
+exito("Eliminado correctamente");
       setModal(null);
     });
   }

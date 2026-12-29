@@ -6,14 +6,15 @@ import Buscador from "./Buscador";
 
 import Accion from "./Accion";
 import { aviso } from "./Alertas";
+import { estilos } from "./Boton";
+import { Plus, Save } from "lucide-react";
 
 export const RanuraContext = createContext(undefined);
 
 export const campo =
   "bg-neutral-900 border border-white/10 px-3 py-1.5 rounded-lg w-full text-sm";
-export const boton =
-  "bg-[#0F5A3A] px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition hover:bg-[#22C55E] hover:text-[#121212]";
-export const enlace = "text-[#00B8FF] underline cursor-pointer";
+export const boton = estilos();
+export const enlace = estilos({ color: "azul", tamano: "chico" });
 
 export const datosDe = (e) => Object.fromEntries(new FormData(e.target));
 export const fechaLocal = (f) =>
@@ -62,7 +63,7 @@ export function Rejilla({ items, nuevo, alCrear, children }) {
   );
   const botonCrear = nuevo && (
     <button onClick={alCrear} className={boton}>
-      + {nuevo}
+      <Plus size={16} /> {nuevo}
     </button>
   );
 
@@ -119,7 +120,9 @@ export function Tarjeta({ imagen, titulo, texto, pie, alAbrir, children }) {
 export function BotonesForm({ alEliminar }) {
   return (
     <div className="flex justify-between items-center">
-      <button className={boton}>Guardar</button>
+      <button className={boton}>
+        <Save size={16} /> Guardar
+      </button>
       {alEliminar && (
         <Accion tipo="eliminar" onClick={alEliminar}>
           Eliminar

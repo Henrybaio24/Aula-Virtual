@@ -15,6 +15,7 @@ import Modal from "../ui/Modal";
 import { useEscala } from "../notas/escala";
 import { aviso } from "../ui/Alertas";
 import { Modalidad } from "../grupos/Grupal";
+import { exito } from "../ui/Alertas";
 
 const campo = "bg-neutral-800 p-2 rounded w-full";
 const celda = "p-2 border-b border-neutral-800";
@@ -118,6 +119,7 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
           });
       });
       await lote.commit();
+exito("Calificación guardada");
       setCalificando(null);
     } catch (error) {
       aviso("No se pudo calificar: " + error.message, "error");

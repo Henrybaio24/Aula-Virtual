@@ -51,7 +51,7 @@ export default function Login() {
 
         <button
           onClick={entrar}
-          className="w-full flex items-center justify-center gap-3 rounded-full bg-[#F7E9CC] text-[#121212] font-semibold py-3 cursor-pointer transition hover:bg-white hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#00B8FF]"
+          className="w-full flex items-center justify-center gap-3 rounded-md bg-[#F7E9CC] text-[#121212] font-semibold py-3 cursor-pointer transition hover:bg-white hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#00B8FF]"
         >
           <LogIn size={20} /> Iniciar sesión con Google
         </button>

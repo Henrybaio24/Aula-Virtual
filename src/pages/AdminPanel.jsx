@@ -14,26 +14,46 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
+import {
+  BookOpen,
+  GraduationCap,
+  Layers,
+  LayoutGrid,
+  Plus,
+  Save,
+  Upload,
+  Users,
+} from "lucide-react";
 import { db } from "../config/firebase";
 import Buscador from "../components/ui/Buscador";
 import Modal from "../components/ui/Modal";
 import { useAuth } from "../contexts/AuthContext";
 import ImportarEstudiantes from "../components/admin/ImportarEstudiantes";
 import { boton } from "../components/ui/Comunes";
+import Accion from "../components/ui/Accion";
+import Boton from "../components/ui/Boton";
+import { confirmar as preguntar } from "../components/ui/Alertas";
+import { exito } from "../components/ui/Alertas";
 
 const campo = "bg-neutral-800 p-2 rounded w-full";
 const celda = "p-2 border-b border-neutral-800 text-left";
 
 const vistas = {
-  usuarios: { titulo: "Usuarios", uno: "usuario" },
-  niveles: { titulo: "Niveles", uno: "nivel" },
-  cursos: { titulo: "Cursos", uno: "curso", campo: "curso" },
+  usuarios: { titulo: "Usuarios", uno: "usuario", Icono: Users },
+  niveles: { titulo: "Niveles", uno: "nivel", Icono: Layers },
+  cursos: { titulo: "Cursos", uno: "curso", campo: "curso", Icono: BookOpen },
   especialidades: {
     titulo: "Especialidades",
     uno: "especialidad",
     campo: "especialidad",
+    Icono: GraduationCap,
   },
-  paralelos: { titulo: "Paralelos", uno: "paralelo", campo: "paralelo" },
+  paralelos: {
+    titulo: "Paralelos",
+    uno: "paralelo",
+    campo: "paralelo",
+    Icono: LayoutGrid,
+  },
 };
 
 export default function AdminPanel() {
@@ -138,6 +158,7 @@ export default function AdminPanel() {
           fechaCreacion: serverTimestamp(),
         });
       }
+      exito("Guardado correctamente");
       setEditando(null);
     } catch (error) {
       alert("No se pudo guardar: " + error.message);
@@ -165,8 +186,12 @@ export default function AdminPanel() {
         return alert(
           "Hay estudiantes usando este registro. Cámbialos primero.",
         );
-      if (!confirm(`¿Eliminar "${actual.nombre}"?`)) return;
+      if (
+        !(await preguntar(`¿Eliminar "${actual.nombre}"?`, { peligro: true }))
+      )
+        return;
       await deleteDoc(doc(db, vista, actual.id));
+      exito("Eliminado correctamente");
       setEditando(null);
     } catch (error) {
       alert("No se pudo eliminar: " + error.message);
@@ -178,6 +203,7 @@ export default function AdminPanel() {
       await updateDoc(doc(db, "usuarios", actual.id), {
         activo: !actual.activo,
       });
+      exito("Estado de la cuenta actualizado");
       setEditando(null);
     } catch (error) {
       alert("No se pudo cambiar: " + error.message);
@@ -230,13 +256,13 @@ export default function AdminPanel() {
     <div className="w-full max-w-none! px-4 flex flex-col gap-3">
       <div className="flex flex-wrap justify-center gap-2">
         {Object.entries(vistas).map(([clave, v]) => (
-          <button
+          <Boton
             key={clave}
+            color={vista === clave ? "principal" : "caqui"}
             onClick={() => cambiarVista(clave)}
-            className={`px-4 py-2 rounded-full cursor-pointer ${vista === clave ? "bg-[#22C55E] text-[#121212]" : "border border-[#C9A86C]"}`}
           >
-            {v.titulo}
-          </button>
+            <v.Icono size={16} /> {v.titulo}
+          </Boton>
         ))}
       </div>
 
@@ -252,17 +278,19 @@ export default function AdminPanel() {
         <div className="flex gap-3 lg:ml-auto shrink-0">
           {esUsuarios && (
             <button
+              type="button"
               onClick={() => setImportando(true)}
               className={`${boton} w-auto! whitespace-nowrap`}
             >
-              Importar desde Excel
+              <Upload size={16} /> Importar desde Excel
             </button>
           )}
           <button
+            type="button"
             onClick={() => abrir("nuevo")}
             className={`${boton} w-auto! whitespace-nowrap`}
           >
-            + Agregar {uno}
+            <Plus size={16} /> Agregar {uno}
           </button>
         </div>
       </div>
@@ -308,12 +336,9 @@ export default function AdminPanel() {
                 )}
                 <td className={celda}>
                   {puedeEditar(x) && (
-                    <button
-                      onClick={() => abrir(x)}
-                      className="text-[#00B8FF] cursor-pointer"
-                    >
+                    <Accion tipo="editar" onClick={() => abrir(x)}>
                       Editar
-                    </button>
+                    </Accion>
                   )}
                 </td>
               </tr>
@@ -401,27 +426,19 @@ export default function AdminPanel() {
                 )}
               </>
             )}
-            <button className={boton}>
-              {actual ? "Guardar cambios" : "Guardar"}
+            <button type="submit" className={boton}>
+              <Save size={16} /> {actual ? "Guardar cambios" : "Guardar"}
             </button>
             {actual && (
               <div className="flex justify-between border-t border-neutral-800 pt-3">
                 {esUsuarios && (
-                  <button
-                    type="button"
-                    onClick={cambiarEstado}
-                    className="text-[#C9A86C] cursor-pointer"
-                  >
+                  <Accion tipo="estado" onClick={cambiarEstado}>
                     {actual.activo ? "Desactivar cuenta" : "Activar cuenta"}
-                  </button>
+                  </Accion>
                 )}
-                <button
-                  type="button"
-                  onClick={eliminar}
-                  className="text-red-400 cursor-pointer ml-auto"
-                >
+                <Accion tipo="eliminar" onClick={eliminar} className="ml-auto">
                   Eliminar
-                </button>
+                </Accion>
               </div>
             )}
           </form>

@@ -12,6 +12,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import CrearPrueba from "../pruebas/CrearPrueba";
 import { RevisionProfesor, calcularNota } from "../pruebas/Revision";
 import { boton, campo, enlace, intentar } from "../ui/Comunes";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 const celda = "p-2 border-b border-neutral-800 text-left";
 
@@ -115,16 +117,18 @@ export default function PanelDiagnostico() {
         asignadoPor: usuario.nombre,
       });
       await lote.commit();
+exito("Nivel actualizado");
     });
   }
 
-  function eliminar(a) {
-    if (!confirm(`¿Eliminar el diagnóstico de ${a.nombre}?`)) return;
+  async function eliminar(a) {
+    if (!(await preguntar(`¿Eliminar el diagnóstico de ${a.nombre}?`, { peligro: true }))) return;
     intentar(async () => {
       const lote = writeBatch(db);
       if (a.codigo) lote.delete(doc(db, "codigos", a.codigo));
       lote.delete(doc(db, "aspirantes", a.id));
       await lote.commit();
+exito("Eliminado correctamente");
     });
   }
 
@@ -268,10 +272,10 @@ export default function PanelDiagnostico() {
                         Ya ingresó
                         {esAdmin && (
                           <button
-                            onClick={() =>
-                              confirm(
+                            onClick={async () =>
+                              (await preguntar(
                                 "Primero elimina su usuario anterior en Gestión. ¿Generar otro código?",
-                              ) && asignar(a, a.nivelId)
+                              )) && asignar(a, a.nivelId)
                             }
                             className={`${enlace} block`}
                           >

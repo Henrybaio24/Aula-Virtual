@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useColeccion } from "../ui/Comunes";
 import { aviso } from "../ui/Alertas";
 import EditorGrupos from "./EditorGrupos";
+import { exito } from "../ui/Alertas";
 
 export default function Grupos() {
   const { usuario } = useAuth();
@@ -26,7 +27,7 @@ export default function Grupos() {
   const guardar = (lista) =>
     setDoc(doc(db, "grupos", usuario.nivelId), { grupos: lista }).catch(
       (error) => aviso("No se pudo guardar: " + error.message, "error"),
-    );
+    ).then(() => exito("Guardado correctamente"));
 
   return (
     <div className="w-full max-w-none! px-4 flex flex-col gap-4">

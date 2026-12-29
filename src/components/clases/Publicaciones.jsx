@@ -24,6 +24,8 @@ import {
   enlace,
   intentar,
 } from "../ui/Comunes";
+import { confirmar as preguntar } from "../ui/Alertas";
+import { exito } from "../ui/Alertas";
 
 export default function Publicaciones({ tipo, claseId }) {
   const { usuario } = useAuth();
@@ -79,14 +81,16 @@ export default function Publicaciones({ tipo, claseId }) {
           autorNombre: usuario.nombre,
           fecha: serverTimestamp(),
         });
+exito("Guardado correctamente");
       cerrar();
     });
   }
 
-  function eliminar() {
-    if (!confirm(`¿Eliminar "${modal.item.titulo}"?`)) return;
+  async function eliminar() {
+    if (!(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))) return;
     intentar(async () => {
       await deleteDoc(doc(db, tipo, modal.item.id));
+exito("Eliminado correctamente");
       cerrar();
     });
   }
