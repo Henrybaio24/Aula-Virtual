@@ -1,3 +1,5 @@
+import Boton, { estilos } from "../ui/Boton";
+import { Pencil, LogIn, Megaphone, ClipboardList, FileCheck, BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   addDoc,
@@ -149,16 +151,18 @@ exito("Eliminado correctamente");
                 ) : (
                   <button
                     onClick={() => setClase(c)}
-                    className="bg-[#0F5A3A] px-4 py-2 rounded cursor-pointer"
+                    className={estilos()}
                   >
+                    <LogIn size={16} />
                     Entrar
                   </button>
                 )}
                 {esProfe && (
                   <button
                     onClick={() => setModal({ item: c })}
-                    className={enlace}
+                    className={estilos({ color: "caqui", tamano: "chico" })}
                   >
+                    <Pencil size={14} />
                     Editar
                   </button>
                 )}
@@ -229,13 +233,14 @@ exito("Eliminado correctamente");
           </h2>
           <div className="flex flex-wrap justify-center gap-2">
             {Object.keys(vistas).map((n) => (
-              <button
+              <Boton
                 key={n}
+                color={pestana === n ? "principal" : "caqui"}
                 onClick={() => setPestana(n)}
-                className={`px-4 py-2 rounded-full cursor-pointer ${pestana === n ? "bg-[#22C55E] text-[#121212]" : "border border-[#C9A86C]"}`}
               >
+                {{ Avisos: <Megaphone size={16} />, Tareas: <ClipboardList size={16} />, Pruebas: <FileCheck size={16} /> }[n] ?? <BookOpen size={16} />}
                 {n}
-              </button>
+              </Boton>
             ))}
           </div>
         </div>

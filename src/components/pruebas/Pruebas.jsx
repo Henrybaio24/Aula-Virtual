@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Play, Eye, Trash2, Pencil, BarChart3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { deleteDoc, doc, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -118,22 +120,25 @@ exito("Eliminado correctamente");
                 <>
                   <button
                     onClick={() => setVista({ modo: "resultados", id: p.id })}
-                    className={enlace}
+                    className={estilos({ color: "verde", tamano: "chico" })}
                   >
+                    <BarChart3 size={14} />
                     Resultados ({dePrueba(p).length})
                   </button>
                   {dePrueba(p).length === 0 && (
                     <button
                       onClick={() => setVista({ modo: "editar", id: p.id })}
-                      className={enlace}
+                      className={estilos({ color: "caqui", tamano: "chico" })}
                     >
+                      <Pencil size={14} />
                       Editar
                     </button>
                   )}
                   <button
                     onClick={() => eliminar(p)}
-                    className="text-red-400 cursor-pointer"
+                    className={estilos({ color: "rojo", tamano: "chico" })}
                   >
+                    <Trash2 size={14} />
                     Eliminar
                   </button>
                 </>
@@ -145,6 +150,7 @@ exito("Eliminado correctamente");
                       onClick={() => setVista({ modo: "revision", id: p.id })}
                       className={boton}
                     >
+                      <Eye size={16} />
                       Revisar mis respuestas
                     </button>
                   )}
@@ -155,6 +161,7 @@ exito("Eliminado correctamente");
                       onClick={() => setVista({ modo: "inicio", id: p.id })}
                       className={boton}
                     >
+                      <Eye size={16} />
                       Ver prueba
                     </button>
                   )}
@@ -211,8 +218,9 @@ exito("Eliminado correctamente");
             {["Disponible", "En curso"].includes(estado(prueba)) ? (
               <button
                 onClick={comenzar}
-                className="bg-[#22C55E] text-[#121212] font-bold px-8 py-3 rounded-md cursor-pointer"
+                className={estilos({ tamano: "grande" })}
               >
+                <Play size={16} />
                 {dePrueba(prueba)[0] ? "Continuar" : "Comenzar ahora"}
               </button>
             ) : (

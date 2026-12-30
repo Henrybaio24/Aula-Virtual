@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { toPng } from "html-to-image";
@@ -106,6 +107,7 @@ export default function Carnet() {
       </div>
 
       <button onClick={descargar} className={boton}>
+        <Download size={16} />
         Descargar carnet
       </button>
     </div>

@@ -1,6 +1,7 @@
+import Boton from "../ui/Boton";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ClipboardList, FileCheck } from "lucide-react";
+import { ClipboardList, FileCheck, ListChecks } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { fechaLocal, finDe, useColeccion } from "../ui/Comunes";
 import DetalleTarea, { fecha } from "../tareas/DetalleTarea";
@@ -141,13 +142,14 @@ export default function Agenda() {
     <section className="border border-[#C9A86C] rounded-xl p-4 flex flex-col gap-3">
       <div className="flex gap-2">
         {nombres.map((n, i) => (
-          <button
+          <Boton
             key={n}
+            color={pestana === i ? "principal" : "caqui"}
             onClick={() => setPestana(i)}
-            className={`px-4 py-2 rounded-full cursor-pointer ${pestana === i ? "bg-[#22C55E] text-[#121212]" : "border border-[#C9A86C]"}`}
           >
+            <ListChecks size={16} />
             {n}
-          </button>
+          </Boton>
         ))}
       </div>
       {lista.length === 0 && (

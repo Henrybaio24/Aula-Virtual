@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Save, ExternalLink, CheckSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   collection,
@@ -222,8 +224,9 @@ exito("Calificación guardada");
                           href={f.entrega.enlace}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#00B8FF] underline"
+                          className={estilos({ color: "azul", tamano: "chico" })}
                         >
+                          <ExternalLink size={14} />
                           Abrir
                         </a>
                       ) : (
@@ -237,8 +240,9 @@ exito("Calificación guardada");
                       {(f.entrega || f.estado === "Vencida") && (
                         <button
                           onClick={() => setCalificando(f)}
-                          className="text-[#00B8FF] cursor-pointer"
+                          className={estilos({ color: "verde", tamano: "chico" })}
                         >
+                          <CheckSquare size={14} />
                           Calificar
                         </button>
                       )}
@@ -262,8 +266,9 @@ exito("Calificación guardada");
                 href={calificando.entrega.enlace}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#00B8FF] underline"
+                className={`${estilos({ color: "azul", tamano: "chico" })} self-start`}
               >
+                <ExternalLink size={14} />
                 Abrir entrega
               </a>
             ) : (
@@ -303,7 +308,8 @@ exito("Calificación guardada");
                 Calificar a todo el grupo: {grupo.nombres.join(", ")}
               </label>
             )}
-            <button className="bg-[#0F5A3A] px-4 py-2 rounded cursor-pointer">
+            <button className={estilos()}>
+              <Save size={16} />
               Guardar nota
             </button>
           </form>

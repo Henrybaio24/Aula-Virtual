@@ -1,3 +1,4 @@
+import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useEscala } from "../notas/escala";
 import { boton, campo } from "../ui/Comunes";
@@ -79,7 +80,7 @@ export default function Configuracion() {
         </p>
       </section>
 
-      <button className={boton}>Guardar configuración</button>
+      <button className={boton}><Save size={16} /> Guardar configuración</button>
     </form>
   );
 }

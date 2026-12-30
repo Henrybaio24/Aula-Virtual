@@ -1,3 +1,4 @@
+import { Upload } from "lucide-react";
 import { useState } from "react";
 import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -118,6 +119,7 @@ export default function ImportarEstudiantes({ datos, alCerrar }) {
         disabled={!validas.length || guardando}
         className={`${boton} disabled:opacity-50`}
       >
+        <Upload size={16} />
         {guardando ? "Guardando..." : `Registrar ${validas.length} estudiantes`}
       </button>
     </Modal>

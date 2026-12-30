@@ -436,9 +436,11 @@ export default function AdminPanel() {
                     {actual.activo ? "Desactivar cuenta" : "Activar cuenta"}
                   </Accion>
                 )}
-                <Accion tipo="eliminar" onClick={eliminar} className="ml-auto">
-                  Eliminar
-                </Accion>
+                {!esUsuarios && (
+                  <Accion tipo="eliminar" onClick={eliminar} className="ml-auto">
+                    Eliminar
+                  </Accion>
+                )}
               </div>
             )}
           </form>

@@ -1,3 +1,4 @@
+import { Send, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   addDoc,
@@ -12,6 +13,7 @@ import { boton, campo, datosDe } from "../components/ui/Comunes";
 import { extras, ResponderExtra } from "../components/pruebas/tiposExtra";
 import { confirmar as preguntar } from "../components/ui/Alertas";
 import { exito } from "../components/ui/Alertas";
+import Cuestionario from "../components/pruebas/Cuestionario";
 
 const CLAVE = "diagnostico"; // avance guardado en este equipo
 const leer = () => {
@@ -131,6 +133,14 @@ exito("Enviado correctamente");
             placeholder="Apellidos y nombres"
             className={campo}
           />
+          <input
+            name="correo"
+            type="email"
+            required
+            maxLength={100}
+            placeholder="Tu correo de Gmail (ahí llegará tu código)"
+            className={campo}
+          />
           {[
             ["curso", listas.cursos, "Elige tu curso"],
             ["paralelo", listas.paralelos, "Elige tu paralelo"],
@@ -142,7 +152,7 @@ exito("Enviado correctamente");
               ))}
             </select>
           ))}
-          <button className={boton}>Comenzar</button>
+          <button className={boton}><Play size={16} /> Comenzar</button>
         </form>
       </main>
     );
@@ -157,54 +167,20 @@ exito("Enviado correctamente");
         </p>
       </header>
 
-      {prueba.preguntas.map((p, i) => {
-        const valor = avance.respuestas[i] ?? "";
-        return (
-          <section key={i} className={caja}>
-            <h3 className="font-bold">
-              {i + 1}. {p.enunciado}
-            </h3>
-            {extras[p.tipo] ? (
-              <ResponderExtra
-                p={p}
-                valor={valor}
-                alCambiar={(v) => responder(i, v)}
-              />
-            ) : p.tipo === "texto" ? (
-              <textarea
-                rows="4"
-                value={valor}
-                onChange={(e) => responder(i, e.target.value)}
-                placeholder="Escribe tu respuesta"
-                className={campo}
-              />
-            ) : (
-              p.opciones.map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  onClick={() => responder(i, o)}
-                  className={`text-left rounded-xl border p-3 cursor-pointer ${valor === o ? "bg-[#22C55E] text-[#121212] border-[#22C55E] font-bold" : "border-neutral-700"}`}
-                >
-                  {o}
-                </button>
-              ))
-            )}
-          </section>
-        );
-      })}
-
-      {error && (
-        <p role="alert" className="text-red-400">
-          {error}
-        </p>
-      )}
-      <button
-        onClick={async () => (await preguntar("¿Enviar el diagnóstico?")) && enviar()}
-        className={`${boton} text-lg font-bold`}
-      >
-        Enviar
-      </button>
+      <Cuestionario
+        preguntas={prueba.preguntas}
+        respuestas={avance.respuestas}
+        responder={responder}
+        alEnviar={enviar}
+        aviso={
+          error && (
+            <p role="alert" className="text-red-400">
+              {error}
+            </p>
+          )
+        }
+        total={prueba.sobre}
+      />
     </main>
   );
 }

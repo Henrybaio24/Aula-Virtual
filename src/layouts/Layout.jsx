@@ -36,6 +36,7 @@ import Reportes from "../components/admin/Reportes";
 import PanelDiagnostico from "../components/admin/PanelDiagnostico";
 import Asistencia from "../components/asistencia/Asistencia";
 import Periodos from "../components/admin/Periodos";
+import Bienvenida from "../components/inicio/Bienvenida";
 
 function Logo() {
   const [falta, setFalta] = useState(false);
@@ -193,6 +194,7 @@ export default function Layout() {
 
   return (
     <div className="h-dvh flex">
+      <Bienvenida />
       {abierto && (
         <div
           onClick={() => setAbierto(false)}
@@ -223,7 +225,7 @@ export default function Layout() {
                 key={nombre}
                 onClick={() => ir(nombre)}
                 aria-current={actual === nombre ? "page" : undefined}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium cursor-pointer transition ${actual === nombre ? "bg-[#22C55E] text-[#121212] shadow-lg shadow-[#22C55E]/20" : "hover:bg-white/10"}`}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium cursor-pointer transition ${actual === nombre ? "bg-[#0F5A3A] text-white shadow-lg" : "hover:bg-white/10"}`}
               >
                 <Icono size={20} /> {nombre}
               </button>

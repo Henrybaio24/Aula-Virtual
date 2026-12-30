@@ -1,6 +1,7 @@
+import { estilos } from "../ui/Boton";
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, writeBatch } from "firebase/firestore";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Save } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import PantallaCompleta from "../ui/PantallaCompleta";
@@ -14,6 +15,8 @@ import {
   EditorRespuesta,
 } from "./tiposExtra";
 import { confirmar as preguntar } from "../ui/Alertas";
+import { useEscala } from "../notas/escala";
+import { valorDe } from "./Cuestionario";
 
 const tarjeta =
   "border border-[#C9A86C]/60 rounded-2xl p-5 bg-neutral-900 flex flex-col gap-3";
@@ -52,6 +55,24 @@ export default function CrearPrueba({
   const [guardando, setGuardando] = useState(false);
   const [cargada, setCargada] = useState(!prueba);
   const [categoria, setCategoria] = useState(prueba?.categoria ?? "Formativa");
+  const [sobre, setSobre] = useState(prueba?.sobre ?? "");
+  const [nuevaId, setNuevaId] = useState(null);
+  const suma = preguntas.reduce((s, p) => s + Number(p.puntos), 0);
+  const { escala } = useEscala();
+  const total = diagnostico ? Number(sobre) || suma : escala;
+
+  // Baja hasta la pregunta recién creada y pone el cursor en ella
+  useEffect(() => {
+    const caja = document.getElementById(`pregunta-${nuevaId}`);
+    caja?.scrollIntoView({ behavior: "smooth", block: "center" });
+    caja?.querySelector("textarea")?.focus({ preventScroll: true });
+  }, [nuevaId]);
+
+  function agregar(tipo) {
+    const p = nueva(tipo);
+    setPreguntas((l) => [...l, p]);
+    setNuevaId(p.id);
+  }
 
   useEffect(() => {
     if (!prueba) return;
@@ -107,6 +128,7 @@ export default function CrearPrueba({
           cierra: new Date(cierra),
         }),
         minutos: Number(minutos),
+        ...(diagnostico && { sobre: Number(sobre) || null }),
         preguntas: preguntas.map((p, i) => ({
           tipo: p.tipo,
           enunciado: p.enunciado.trim(),
@@ -171,6 +193,19 @@ export default function CrearPrueba({
               className={campo}
             />
           </label>
+          {diagnostico && (
+            <label className="flex flex-col gap-1 text-sm">
+              Calificar sobre
+              <input
+                type="number"
+                min="1"
+                value={sobre}
+                onChange={(e) => setSobre(e.target.value)}
+                placeholder={`Suma de puntos: ${suma}`}
+                className={campo}
+              />
+            </label>
+          )}
           {!diagnostico && (
             <>
               <label className="flex flex-col gap-1 text-sm">
@@ -229,7 +264,7 @@ export default function CrearPrueba({
               <button
                 key={tipo}
                 type="button"
-                onClick={() => setPreguntas([...preguntas, nueva(tipo)])}
+                onClick={() => agregar(tipo)}
                 className="flex items-center gap-2 border border-[#C9A86C]/60 rounded-lg px-4 py-2 text-sm cursor-pointer hover:bg-white/5"
               >
                 <Plus size={16} /> {nombre}
@@ -246,6 +281,7 @@ export default function CrearPrueba({
               disabled={guardando}
               className={`${boton} font-bold disabled:opacity-50`}
             >
+              <Save size={16} />
               {guardando
                 ? "Guardando..."
                 : prueba
@@ -264,7 +300,7 @@ export default function CrearPrueba({
           )}
 
           {preguntas.map((p, n) => (
-            <section key={p.id} className={tarjeta}>
+            <section key={p.id} id={`pregunta-${p.id}`} className={tarjeta}>
               <div className="flex justify-between items-center gap-3">
                 <h3 className="font-bold text-[#22C55E]">
                   Pregunta {n + 1} · {tipos[p.tipo]}
@@ -289,13 +325,15 @@ export default function CrearPrueba({
                     onClick={() =>
                       setPreguntas(preguntas.filter((x) => x.id !== p.id))
                     }
-                    className="text-red-400 cursor-pointer"
+                    className={estilos({ color: "rojo", tamano: "chico" })}
                   >
                     <Trash2 size={18} />
                   </button>
                 </div>
               </div>
-
+              <p className="text-xs text-[#C9A86C]">
+                Vale {valorDe(preguntas, p.puntos, total)} de {total}
+              </p>
               <textarea
                 value={p.enunciado}
                 onChange={(e) => cambiar(p.id, { enunciado: e.target.value })}
@@ -348,7 +386,7 @@ export default function CrearPrueba({
                           type="button"
                           aria-label="Quitar opción"
                           onClick={() => quitarOpcion(p, i)}
-                          className="cursor-pointer pr-2"
+                          className={estilos({ color: "rojo", tamano: "chico" })}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -361,9 +399,10 @@ export default function CrearPrueba({
                       onClick={() =>
                         cambiar(p.id, { opciones: [...p.opciones, ""] })
                       }
-                      className="self-start text-sm text-[#00B8FF] cursor-pointer"
+                      className={`${estilos({ color: "azul", tamano: "chico" })} self-start`}
                     >
-                      + Agregar otra opción
+                      <Plus size={14} />
+                      Agregar otra opción
                     </button>
                   )}
                 </>

@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { RotateCcw, Eye, CheckSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -103,14 +105,16 @@ export default function ResultadosPrueba({
           }
           className={boton}
         >
+          <CheckSquare size={16} />
           Calificar automáticamente ({pendientes.length})
         </button>
       )}
       {clave && calificadas.length > 0 && (
         <button
           onClick={publicarRespuestas}
-          className="self-start border border-[#00B8FF] text-[#00B8FF] rounded px-4 py-2 cursor-pointer"
+          className={`${estilos({ color: "azul", tamano: "chico" })} self-start`}
         >
+          <Eye size={14} />
           Mostrar respuestas correctas a los estudiantes
         </button>
       )}
@@ -134,6 +138,7 @@ export default function ResultadosPrueba({
                 <td className={celda}>
                   {r.respuestas && clave && (
                     <button onClick={() => setRevisando(r)} className={enlace}>
+                      <Eye size={14} />
                       Revisar
                     </button>
                   )}
@@ -151,6 +156,7 @@ export default function ResultadosPrueba({
                       }
                       className={enlace}
                     >
+                      <RotateCcw size={14} />
                       Reabrir
                     </button>
                   )}

@@ -1,3 +1,4 @@
+import { FileSpreadsheet, FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, doc, getDoc } from "firebase/firestore";
 import jsPDF from "jspdf";
@@ -334,6 +335,7 @@ export default function Reportes() {
           disabled={!lista.length}
           className={`${boton} disabled:opacity-50`}
         >
+          <FileDown size={16} />
           Descargar PDF
         </button>
         <button
@@ -341,6 +343,7 @@ export default function Reportes() {
           disabled={!lista.length}
           className={`${boton} disabled:opacity-50`}
         >
+          <FileSpreadsheet size={16} />
           Descargar para Excel
         </button>
         <span className="text-sm opacity-70">{lista.length} registros</span>

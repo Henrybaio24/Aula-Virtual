@@ -1,3 +1,4 @@
+import { FileSpreadsheet, FileDown } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { campo, useColeccion } from "../ui/Comunes";
@@ -253,12 +254,14 @@ function NotasDocente() {
             onClick={pdf}
             className={`${boton} w-auto! whitespace-nowrap`}
           >
+            <FileDown size={16} />
             Descargar PDF
           </button>
           <button
             onClick={excel}
             className={`${boton} w-auto! whitespace-nowrap`}
           >
+            <FileSpreadsheet size={16} />
             Descargar para Excel
           </button>
         </div>

@@ -1,6 +1,7 @@
+import { estilos } from "../ui/Boton";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { BookOpen, Megaphone } from "lucide-react";
+import { BookOpen, Megaphone, Plus, Trash2, ArrowDown, ArrowUp, Pencil, ExternalLink } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import Agenda from "./Agenda";
@@ -68,7 +69,7 @@ export default function Inicio({ irA }) {
       <section className="rounded-2xl p-8 text-center bg-gradient-to-br from-[#0F5A3A] to-[#121212] border border-[#C9A86C]">
         <p className="text-[#22C55E]">Aprender • Crear • Innovar</p>
         <h2 className="text-3xl font-bold mt-2">¡Hola, {usuario.nombre}!</h2>
-        <p className="text-xl mt-1">Bienvenido a {nivel?.nombre}</p>
+        <p className="text-xl mt-1">{`Bienvenido a ${nivel?.nombre ?? ""}`}</p>
         <p className="mt-3 whitespace-pre-line">{nivel?.descripcion}</p>
       </section>
       <AvisosInicio />
@@ -94,8 +95,9 @@ export default function Inicio({ irA }) {
                     href={b.enlace}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#00B8FF] underline"
+                    className={estilos({ color: "azul", tamano: "chico" })}
                   >
+                    <ExternalLink size={14} />
                     Abrir enlace
                   </a>
                 )}
@@ -103,23 +105,26 @@ export default function Inicio({ irA }) {
                   <div className="flex gap-4 text-sm border-t border-neutral-800 pt-2">
                     <button
                       onClick={() => setEditando(i)}
-                      className="text-[#00B8FF] cursor-pointer"
+                      className={estilos({ color: "caqui", tamano: "chico" })}
                     >
+                      <Pencil size={14} />
                       Editar
                     </button>
                     {i > 0 && (
                       <button
                         onClick={() => mover(i, -1)}
-                        className="cursor-pointer"
+                        className={estilos({ color: "azul", tamano: "chico" })}
                       >
+                        <ArrowUp size={14} />
                         Subir
                       </button>
                     )}
                     {i < bloques.length - 1 && (
                       <button
                         onClick={() => mover(i, 1)}
-                        className="cursor-pointer"
+                        className={estilos({ color: "azul", tamano: "chico" })}
                       >
+                        <ArrowDown size={14} />
                         Bajar
                       </button>
                     )}
@@ -128,8 +133,9 @@ export default function Inicio({ irA }) {
                         confirm(`¿Eliminar "${b.titulo}"?`) &&
                         guardarLista(bloques.filter((_, j) => j !== i))
                       }
-                      className="text-red-400 cursor-pointer"
+                      className={estilos({ color: "rojo", tamano: "chico" })}
                     >
+                      <Trash2 size={14} />
                       Eliminar
                     </button>
                   </div>
@@ -144,9 +150,10 @@ export default function Inicio({ irA }) {
               : editando === null && (
                   <button
                     onClick={() => setEditando("nuevo")}
-                    className="border-2 border-dashed border-[#C9A86C] rounded-xl p-4 cursor-pointer hover:text-[#00B8FF]"
+                    className={`${estilos({ color: "caqui", tamano: "chico" })} p-4`}
                   >
-                    + Agregar sección
+                    <Plus size={16} />
+                    Agregar sección
                   </button>
                 ))}
         </div>

@@ -1,3 +1,4 @@
+import { FileSpreadsheet, FileDown, Play, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   collection,
@@ -314,6 +315,7 @@ export default function Periodos() {
           </label>
         ))}
         <button disabled={cerrando} className={`${boton} disabled:opacity-50`}>
+          <Lock size={16} />
           {cerrando ? "Cerrando..." : "Cerrar periodo"}
         </button>
       </form>
@@ -332,7 +334,7 @@ export default function Periodos() {
           Empieza
           <input name="inicio" type="date" required className={campo} />
         </label>
-        <button className={boton}>Iniciar periodo</button>
+        <button className={boton}><Play size={16} /> Iniciar periodo</button>
       </form>
 
       <h2 className="text-2xl">Histórico</h2>
@@ -352,6 +354,7 @@ export default function Periodos() {
           disabled={!ver.length}
           className={`${boton} disabled:opacity-50`}
         >
+          <FileDown size={16} />
           Descargar PDF
         </button>
         <button
@@ -359,6 +362,7 @@ export default function Periodos() {
           disabled={!ver.length}
           className={`${boton} disabled:opacity-50`}
         >
+          <FileSpreadsheet size={16} />
           Descargar para Excel
         </button>
       </div>

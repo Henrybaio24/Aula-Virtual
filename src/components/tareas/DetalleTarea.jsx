@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
-import {
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Pencil,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, ExternalLink, Pencil, Upload } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import { boton, campo, datosDe, enlace, intentar } from "../ui/Comunes";
@@ -209,6 +203,7 @@ export default function DetalleTarea({
                         className={campo}
                       />
                       <button className={boton}>
+                        <Upload size={16} />
                         {mia ? "Reemplazar entrega" : "Entregar tarea"}
                       </button>
                       <p className="text-xs opacity-70">

@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { ExternalLink, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   addDoc,
@@ -128,14 +130,16 @@ exito("Eliminado correctamente");
                 rel="noreferrer"
                 className={enlace}
               >
+                <ExternalLink size={14} />
                 Abrir enlace
               </a>
             )}
             {esMio(p) && (
               <button
                 onClick={() => setModal({ modo: "editar", item: p })}
-                className="text-[#00B8FF] cursor-pointer"
+                className={estilos({ color: "caqui", tamano: "chico" })}
               >
+                <Pencil size={14} />
                 Editar
               </button>
             )}
@@ -160,6 +164,7 @@ exito("Eliminado correctamente");
                 rel="noreferrer"
                 className={enlace}
               >
+                <ExternalLink size={14} />
                 Abrir en otra pestaña
               </a>
             </>

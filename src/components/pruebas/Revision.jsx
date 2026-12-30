@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, X, Save } from "lucide-react";
 import PantallaCompleta from "../ui/PantallaCompleta";
 import { boton, campo } from "../ui/Comunes";
 import { useEscala } from "../notas/escala";
 
 import { extras } from "./tiposExtra";
+import { valorDe } from "./Cuestionario";
 
 export const calcularNota = (preguntas, puntos) => {
   const total = preguntas.reduce((s, p) => s + p.puntos, 0);
@@ -12,8 +13,14 @@ export const calcularNota = (preguntas, puntos) => {
   return Math.round((obtenido / total) * 1000) / 100;
 };
 
-function Cabecera({ titulo, subtitulo, nota }) {
+function Cabecera({ titulo, subtitulo, nota, prueba }) {
   const { escala, convertir } = useEscala();
+  // El diagnóstico usa "Calificar sobre" o la suma de los puntos
+  const total =
+    prueba?.id === "actual"
+      ? prueba.sobre || prueba.preguntas.reduce((s, p) => s + p.puntos, 0)
+      : null;
+
   return (
     <header className="rounded-2xl p-6 bg-gradient-to-br from-[#0F5A3A] to-neutral-900 border border-[#C9A86C] flex justify-between items-center gap-4">
       <div>
@@ -21,8 +28,8 @@ function Cabecera({ titulo, subtitulo, nota }) {
         <p className="text-sm">{subtitulo}</p>
       </div>
       <p className="text-4xl font-bold">
-        {convertir(nota)}
-        <span className="text-base">/{escala}</span>
+        {total ? Math.round(nota * total * 10) / 100 : convertir(nota)}
+        <span className="text-base">/{total ?? escala}</span>
       </p>
     </header>
   );
@@ -49,7 +56,7 @@ function RespuestaExtra({ pregunta, texto }) {
 }
 
 // Una pregunta con lo que respondió el estudiante
-function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children }) {
+function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children, prueba }) {
   const completo = Number(puntos) === pregunta.puntos;
   const borde =
     puntos === ""
@@ -59,6 +66,10 @@ function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children }) {
         : Number(puntos) > 0
           ? "border-[#C9A86C]"
           : "border-red-500";
+  
+  const { escala } = useEscala();
+  const total = prueba.id === "actual" ? prueba.sobre : escala;
+  const ver = (n) => valorDe(prueba.preguntas, n, total);
 
   return (
     <section
@@ -69,7 +80,7 @@ function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children }) {
           {numero}. {pregunta.enunciado}
         </h3>
         <span className="text-sm whitespace-nowrap">
-          {puntos === "" ? "?" : puntos} / {pregunta.puntos} pts
+          {puntos === "" ? "?" : ver(puntos)} / {ver(pregunta.puntos)} pts
         </span>
       </div>
 
@@ -155,6 +166,7 @@ export function RevisionProfesor({
       <Cabecera
         titulo={resultado.nombreEstudiante}
         subtitulo={prueba.titulo}
+        prueba={prueba}
         nota={calcularNota(prueba.preguntas, puntos)}
       />
       <form onSubmit={guardar} className="flex flex-col gap-4">
@@ -166,6 +178,7 @@ export function RevisionProfesor({
             respuesta={resultado.respuestas[i]}
             correcta={clave[i]}
             puntos={puntos[i]}
+            prueba={prueba}
           >
             {p.tipo === "texto" && (
               <label className="flex items-center gap-2 text-sm">
@@ -196,7 +209,7 @@ export function RevisionProfesor({
           placeholder="Comentario para el estudiante (opcional)"
           className={campo}
         />
-        <button className={`${boton} text-lg font-bold`}>Guardar nota</button>
+        <button className={`${boton} text-lg font-bold`}><Save size={16} /> Guardar nota</button>
       </form>
     </PantallaCompleta>
   );
@@ -229,6 +242,7 @@ export function RevisionEstudiante({ prueba, resultado, volver, alVolver }) {
             respuesta={resultado.respuestas[i]}
             correcta={resultado.correctas?.[i]}
             puntos={resultado.puntos[i]}
+            prueba={prueba}
           />
         ))
       )}

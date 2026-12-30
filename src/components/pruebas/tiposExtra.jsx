@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Plus, X } from "lucide-react";
 import { campo } from "../ui/Comunes";
 
 export const extras = {
@@ -152,8 +154,9 @@ export function EditorRespuesta({ p, cambiar }) {
             />
           )}
           {p.opciones.length > 2 && (
-            <button type="button" onClick={() => quitar(i)}>
-              ✕
+            <button type="button" onClick={() => quitar(i)} className={estilos({ color: "rojo", tamano: "chico" })}>
+              <X size={14} />
+              
             </button>
           )}
         </div>
@@ -166,9 +169,10 @@ export function EditorRespuesta({ p, cambiar }) {
             parejas: [...p.parejas, ""],
           })
         }
-        className="self-start text-sm text-[#00B8FF] cursor-pointer"
+        className={`${estilos({ color: "azul", tamano: "chico" })} self-start`}
       >
-        + Agregar otro
+        <Plus size={14} />
+        Agregar otro
       </button>
     </>
   );

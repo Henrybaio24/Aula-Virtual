@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { X, Save } from "lucide-react";
 import { useState } from "react";
 import ReactQuill from "react-quill-new";
 import DOMPurify from "dompurify";
@@ -104,10 +106,12 @@ export function FormularioSeccion({ bloque = {}, alGuardar, alCancelar }) {
         className={campo}
       />
       <div className="flex gap-4">
-        <button className="bg-[#0F5A3A] px-4 py-2 rounded cursor-pointer">
+        <button className={estilos()}>
+          <Save size={16} />
           Guardar
         </button>
-        <button type="button" onClick={alCancelar} className="cursor-pointer">
+        <button type="button" onClick={alCancelar} className={estilos({ color: "caqui", tamano: "chico" })}>
+          <X size={14} />
           Cancelar
         </button>
       </div>

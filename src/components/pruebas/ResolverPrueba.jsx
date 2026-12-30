@@ -1,3 +1,4 @@
+import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -6,6 +7,8 @@ import { boton, campo, finDe, intentar } from "../ui/Comunes";
 import { extras, ResponderExtra } from "./tiposExtra";
 import { confirmar as preguntar } from "../ui/Alertas";
 import { exito } from "../ui/Alertas";
+import Cuestionario from "./Cuestionario";
+import { useEscala } from "../notas/escala";
 
 export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
   const clave = `borrador-${resultado.id}`;
@@ -23,6 +26,7 @@ export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
   const [ahora, setAhora] = useState(Date.now());
   const enviado = useRef(false);
   const [enLinea, setEnLinea] = useState(navigator.onLine);
+  const { escala } = useEscala();
 
   useEffect(() => {
     const revisar = () => setEnLinea(navigator.onLine);
@@ -111,58 +115,22 @@ exito("Enviado correctamente");
         </p>
       </header>
 
-      {prueba.preguntas.map((p, i) => (
-        <section
-          key={i}
-          className="border border-[#C9A86C]/60 rounded-2xl p-5 bg-neutral-900 flex flex-col gap-3"
-        >
-          <h3 className="font-bold">
-            {i + 1}. {p.enunciado}
-          </h3>
-          {extras[p.tipo] ? (
-            <ResponderExtra
-              p={p}
-              valor={respuestas[i]}
-              alCambiar={(v) => responder(i, v)}
-            />
-          ) : p.tipo === "texto" ? (
-            <textarea
-              rows="4"
-              value={respuestas[i]}
-              onChange={(e) => responder(i, e.target.value)}
-              placeholder="Escribe tu respuesta"
-              className={campo}
-            />
-          ) : (
-            p.opciones.map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => responder(i, o)}
-                aria-pressed={respuestas[i] === o}
-                className={`text-left rounded-xl border p-3 cursor-pointer ${respuestas[i] === o ? "bg-[#22C55E] text-[#121212] border-[#22C55E] font-bold" : "border-neutral-700 hover:border-[#00B8FF]"}`}
-              >
-                {o}
-              </button>
-            ))
-          )}
-        </section>
-      ))}
-
-      {!enLinea && (
-        <p className="rounded-xl bg-red-600 text-white p-3 text-center">
-          Sin conexión. Tus respuestas están guardadas. No cierres ni recargues
-          la página.
-        </p>
-      )}
-
-      <button
-        onClick={confirmar}
-        disabled={!enLinea}
-        className={`${boton} text-lg font-bold disabled:opacity-50`}
-      >
-        Enviar prueba
-      </button>
+      <Cuestionario
+        preguntas={prueba.preguntas}
+        respuestas={respuestas}
+        responder={responder}
+        alEnviar={enviar}
+        bloqueado={!enLinea}
+        aviso={
+          !enLinea && (
+            <p className="rounded-xl bg-red-600 text-white p-3 text-center">
+              Sin conexión. Tus respuestas están guardadas. No cierres ni
+              recargues la página.
+            </p>
+          )
+        }
+        total={escala}
+      />
     </PantallaCompleta>
   );
 }

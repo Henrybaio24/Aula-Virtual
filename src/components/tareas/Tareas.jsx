@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Pencil } from "lucide-react";
 import { useState, useRef } from "react";
 import {
   addDoc,
@@ -111,8 +113,9 @@ exito("Eliminado correctamente");
             {esProfe && (
               <button
                 onClick={() => setModal({ item: t })}
-                className="text-[#00B8FF] cursor-pointer"
+                className={estilos({ color: "caqui", tamano: "chico" })}
               >
+                <Pencil size={14} />
                 Editar
               </button>
             )}

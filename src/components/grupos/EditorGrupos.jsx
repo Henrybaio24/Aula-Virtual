@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Plus, X, Trash2, Shuffle, User, Users } from "lucide-react";
 import { useState } from "react";
 import { boton } from "../ui/Comunes";
 
@@ -80,15 +82,17 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
               className={boton}
               onClick={() => actualizar([...grupos, nuevo(elegidos)])}
             >
+              <Users size={16} />
               Crear grupo ({elegidos.length})
             </button>
             <button
               type="button"
-              className="text-sm underline cursor-pointer"
+              className={estilos({ color: "azul", tamano: "chico" })}
               onClick={() =>
                 actualizar([...grupos, ...elegidos.map((c) => nuevo([c]))])
               }
             >
+              <User size={14} />
               Que trabaje solo
             </button>
           </>
@@ -106,9 +110,10 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
             />
             <button
               type="button"
-              className="text-[#22C55E] font-bold cursor-pointer"
+              className={estilos({ color: "verde", tamano: "chico" })}
               onClick={alAzar}
             >
+              <Shuffle size={14} />
               Armar
             </button>
           </div>
@@ -130,9 +135,10 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
               </h4>
               <button
                 type="button"
-                className="text-red-400 text-sm cursor-pointer"
+                className={estilos({ color: "rojo", tamano: "chico" })}
                 onClick={() => actualizar(grupos.filter((x) => x.id !== g.id))}
               >
+                <Trash2 size={14} />
                 Deshacer
               </button>
             </div>
@@ -145,17 +151,19 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
                   className="cursor-pointer"
                   onClick={() => quitar(g.id, c)}
                 >
-                  ✕
+                  <X size={14} />
+                  
                 </button>
               </p>
             ))}
             {elegidos.length > 0 && (
               <button
                 type="button"
-                className="text-sm text-[#00B8FF] cursor-pointer"
+                className={estilos({ color: "azul", tamano: "chico" })}
                 onClick={() => agregar(g.id)}
               >
-                + Agregar los marcados
+                <Plus size={14} />
+                Agregar los marcados
               </button>
             )}
           </article>

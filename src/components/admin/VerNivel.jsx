@@ -1,3 +1,5 @@
+import Boton from "../ui/Boton";
+import { Home, Users, Inbox, Award, BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -58,13 +60,14 @@ export default function VerNivel() {
               ...Object.keys(vistas),
               ...(vistas[pestana] ? [] : ["Inicio"]),
             ].map((n) => (
-              <button
+              <Boton
                 key={n}
+                color={pestana === n ? "principal" : "caqui"}
                 onClick={() => setPestana(n)}
-                className={`px-4 py-2 rounded-full cursor-pointer ${pestana === n ? "bg-[#22C55E] text-[#121212]" : "border border-[#C9A86C]"}`}
               >
+                {{ Inicio: <Home size={16} />, Estudiantes: <Users size={16} />, Entregas: <Inbox size={16} />, Notas: <Award size={16} /> }[n] ?? <BookOpen size={16} />}
                 {n}
-              </button>
+              </Boton>
             ))}
           </div>
           <div className="w-full flex flex-col items-center">

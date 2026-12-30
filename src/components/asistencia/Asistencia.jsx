@@ -1,3 +1,4 @@
+import { Save } from "lucide-react";
 import { useState } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
@@ -109,6 +110,7 @@ export default function Asistencia() {
             disabled={!estudiantes.length}
             className={`${boton} disabled:opacity-50`}
           >
+            <Save size={16} />
             Guardar asistencia
           </button>
         </div>

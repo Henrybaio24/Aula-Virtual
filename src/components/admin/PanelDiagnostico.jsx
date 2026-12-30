@@ -1,3 +1,5 @@
+import { estilos } from "../ui/Boton";
+import { Trash2, Eye, RefreshCw, EyeOff, Lock, Unlock, Pencil, Plus, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   collection,
@@ -82,14 +84,20 @@ export default function PanelDiagnostico() {
 
   // Puntos automáticos; las respuestas escritas quedan para el docente
   function puntaje(a) {
-    if (a.nota !== undefined) return `${a.nota}/10`;
-    if (!prueba || !clave) return "—";
+    if (!prueba) return "—";
+    const total =
+      prueba.sobre || prueba.preguntas.reduce((s, p) => s + p.puntos, 0);
+    // La nota se guarda sobre 10 y se muestra sobre el total
+    const mostrar = (n) => `${Math.round(n * total * 10) / 100}/${total}`;
+
+    if (a.nota !== undefined) return mostrar(a.nota);
+    if (!clave) return "—";
     if (prueba.preguntas.some((p) => p.tipo === "texto"))
       return "Por calificar";
     const puntos = prueba.preguntas.map((p, i) =>
       a.respuestas[i] === clave[i] ? p.puntos : 0,
     );
-    return `${calcularNota(prueba.preguntas, puntos)}/10`;
+    return mostrar(calcularNota(prueba.preguntas, puntos));
   }
 
   // Cada asignación crea un código personal nuevo
@@ -121,6 +129,29 @@ exito("Nivel actualizado");
     });
   }
 
+  // Abre Gmail con el mensaje listo; el docente solo presiona Enviar
+  function enlaceCorreo(a) {
+    const texto = [
+      `Hola ${a.nombre}:`,
+      "",
+      "Ya puedes ingresar al sistema del Club de Programación.",
+      `Tu código personal es: ${a.codigo}`,
+      "",
+      "Pasos:",
+      `1. Entra a ${window.location.origin}`,
+      "2. Presiona Iniciar sesión con Google y usa tu correo de Gmail.",
+      "3. Escribe tu código y presiona Ingresar.",
+      "",
+      "El código sirve una sola vez, no lo compartas. Después entrarás solo con Google.",
+    ].join("\n");
+    return (
+      "https://mail.google.com/mail/?view=cm&fs=1" +
+      `&to=${encodeURIComponent(a.correo ?? "")}` +
+      `&su=${encodeURIComponent("Tu código de ingreso al Club de Programación")}` +
+      `&body=${encodeURIComponent(texto)}`
+    );
+  }
+
   async function eliminar(a) {
     if (!(await preguntar(`¿Eliminar el diagnóstico de ${a.nombre}?`, { peligro: true }))) return;
     intentar(async () => {
@@ -147,23 +178,25 @@ exito("Eliminado correctamente");
 
   if (revisando && clave && prueba)
     return (
-      <RevisionProfesor
-        prueba={prueba}
-        resultado={{ ...revisando, nombreEstudiante: revisando.nombre }}
-        clave={clave}
-        alVolver={() => setRevisando(null)}
-        alGuardar={(r, puntos, comentario) =>
-          intentar(async () => {
-            await updateDoc(doc(db, "aspirantes", r.id), {
-              puntos,
-              comentario,
-              nota: calcularNota(prueba.preguntas, puntos),
-              calificadoPor: usuario.nombre,
-            });
-            setRevisando(null);
-          })
-        }
-      />
+      <div className="w-full max-w-none!">
+        <RevisionProfesor
+          prueba={prueba}
+          resultado={{ ...revisando, nombreEstudiante: revisando.nombre }}
+          clave={clave}
+          alVolver={() => setRevisando(null)}
+          alGuardar={(r, puntos, comentario) =>
+            intentar(async () => {
+              await updateDoc(doc(db, "aspirantes", r.id), {
+                puntos,
+                comentario,
+                nota: calcularNota(prueba.preguntas, puntos),
+                calificadoPor: usuario.nombre,
+              });
+              setRevisando(null);
+            })
+          }
+        />
+      </div>
     );
 
   return (
@@ -181,6 +214,7 @@ exito("Eliminado correctamente");
             }
             className={boton}
           >
+            {prueba ? <Pencil size={16} /> : <Plus size={16} />}
             {prueba ? "Editar prueba" : "Crear prueba"}
           </button>
           {esAdmin && prueba && !oculto && (
@@ -194,11 +228,13 @@ exito("Eliminado correctamente");
               }
               className={boton}
             >
+              {prueba.abierto ? <Lock size={16} /> : <Unlock size={16} />}
               {prueba.abierto ? "Cerrar diagnóstico" : "Abrir diagnóstico"}
             </button>
           )}
           {esAdmin && (
             <button onClick={ocultar} className={boton}>
+              {oculto ? <Eye size={16} /> : <EyeOff size={16} />}
               {oculto ? "Mostrar a docentes" : "Ocultar a docentes"}
             </button>
           )}
@@ -234,7 +270,10 @@ exito("Eliminado correctamente");
               const usado = a.codigo && !codigos.some((c) => c.id === a.codigo);
               return (
                 <tr key={a.id}>
-                  <td className={celda}>{a.nombre}</td>
+                  <td className={celda}>
+                    {a.nombre}
+                    <span className="block text-xs opacity-70">{a.correo}</span>
+                  </td>
                   <td className={celda}>
                     {a.curso} {a.paralelo}
                   </td>
@@ -277,24 +316,40 @@ exito("Eliminado correctamente");
                                 "Primero elimina su usuario anterior en Gestión. ¿Generar otro código?",
                               )) && asignar(a, a.nivelId)
                             }
-                            className={`${enlace} block`}
+                            className={`${estilos({ color: "caqui", tamano: "chico" })} mt-1 flex! w-fit`}
                           >
+                            <RefreshCw size={14} />
                             Nuevo código
                           </button>
                         )}
                       </>
                     ) : (
-                      (a.codigo ?? "—")
+                      <>
+                        {a.codigo ?? "—"}
+                        {a.codigo && (
+                          <a
+                            href={enlaceCorreo(a)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`${estilos({ color: "verde", tamano: "chico" })} mt-1 flex! w-fit font-sans`}
+                          >
+                            <Mail size={14} />
+                            Enviar por correo
+                          </a>
+                        )}
+                      </>
                     )}
                   </td>
                   <td className={celda}>
-                    <button onClick={() => setRevisando(a)} className={enlace}>
+                    <button onClick={() => setRevisando(a)} className={estilos({ color: "azul", tamano: "chico" })}>
+                      <Eye size={14} />
                       Revisar
                     </button>{" "}
                     <button
                       onClick={() => eliminar(a)}
-                      className="text-red-400 cursor-pointer ml-3"
+                      className={`${estilos({ color: "rojo", tamano: "chico" })} ml-2`}
                     >
+                      <Trash2 size={14} />
                       Eliminar
                     </button>
                   </td>

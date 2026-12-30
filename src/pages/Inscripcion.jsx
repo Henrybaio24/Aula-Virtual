@@ -1,3 +1,5 @@
+import { estilos } from "../components/ui/Boton";
+import { LogOut, LogIn } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
@@ -66,6 +68,7 @@ export default function Inscripcion() {
           className={`${campo} uppercase text-center text-xl`}
         />
         <button disabled={enviando} className={`${boton} disabled:opacity-50`}>
+          <LogIn size={16} />
           {enviando ? "Ingresando..." : "Ingresar"}
         </button>
         {error && (
@@ -76,8 +79,9 @@ export default function Inscripcion() {
         <button
           type="button"
           onClick={salir}
-          className="text-[#00B8FF] underline cursor-pointer"
+          className={estilos({ color: "caqui", tamano: "chico" })}
         >
+          <LogOut size={14} />
           Salir
         </button>
       </form>

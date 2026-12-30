@@ -27,7 +27,7 @@ export default function Modal({
             type="button"
             onClick={alCerrar}
             aria-label="Cerrar"
-            className="cursor-pointer"
+            className="p-1.5 rounded-lg cursor-pointer text-red-400 bg-red-500/15 hover:bg-red-600 hover:text-white transition"
           >
             <X />
           </button>
