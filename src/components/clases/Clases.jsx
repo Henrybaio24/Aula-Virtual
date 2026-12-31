@@ -1,5 +1,12 @@
 import Boton, { estilos } from "../ui/Boton";
-import { Pencil, LogIn, Megaphone, ClipboardList, FileCheck, BookOpen } from "lucide-react";
+import {
+  Pencil,
+  LogIn,
+  Megaphone,
+  ClipboardList,
+  FileCheck,
+  BookOpen,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   addDoc,
@@ -50,6 +57,16 @@ export default function Clases() {
     sessionStorage.setItem("clase", JSON.stringify(clase));
     sessionStorage.setItem("pestana", pestana);
   }, [clase, pestana]);
+
+  useEffect(() => {
+    const abrirClase = (e) => {
+      setClase(e.detail.clase);
+      setPestana(e.detail.pestana);
+    };
+    window.addEventListener("abrir-clase", abrirClase);
+    return () => window.removeEventListener("abrir-clase", abrirClase);
+  }, []);
+
   const [ranura, setRanura] = useState(null);
   const [modal, setModal] = useState(null);
   const esProfe = usuario.rol === "profesor";
@@ -72,6 +89,42 @@ export default function Clases() {
     [usuario.nivelId],
   );
 
+  // Pruebas por revisar en cada clase (solo profesor)
+  const [porRevisar, setPorRevisar] = useState({});
+
+  useEffect(() => {
+    if (!esProfe) return;
+    let pruebas = [];
+    let pendientes = [];
+    const sumar = () => {
+      const total = {};
+      pendientes.forEach((r) => {
+        const id = pruebas.find((p) => p.id === r.pruebaId)?.claseId;
+        if (id) total[id] = (total[id] ?? 0) + 1;
+      });
+      setPorRevisar(total);
+    };
+    const delNivel = where("nivelId", "==", usuario.nivelId);
+    const bajas = [
+      onSnapshot(query(collection(db, "pruebas"), delNivel), (s) => {
+        pruebas = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        sumar();
+      }),
+      onSnapshot(
+        query(
+          collection(db, "resultadosPruebas"),
+          delNivel,
+          where("estado", "==", "pendiente_revision"),
+        ),
+        (s) => {
+          pendientes = s.docs.map((d) => d.data());
+          sumar();
+        },
+      ),
+    ];
+    return () => bajas.forEach((baja) => baja());
+  }, [esProfe, usuario.nivelId]);
+
   function guardar(e) {
     e.preventDefault();
     const d = datosDe(e);
@@ -87,7 +140,7 @@ export default function Clases() {
           nivelId: usuario.nivelId,
           creada: Date.now(),
         });
-exito("Guardado correctamente");
+      exito("Guardado correctamente");
       setModal(null);
     });
   }
@@ -96,11 +149,13 @@ exito("Guardado correctamente");
     intentar(async () => {
       if (
         !(await estaVacia(modal.item.id)) ||
-        !(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))
+        !(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, {
+          peligro: true,
+        }))
       )
         return;
       await deleteDoc(doc(db, "clases", modal.item.id));
-exito("Eliminado correctamente");
+      exito("Eliminado correctamente");
       setModal(null);
     });
   }
@@ -144,15 +199,23 @@ exito("Eliminado correctamente");
                   `Inicia: ${verFecha(c.inicio)} · Termina: ${verFecha(c.fin)}`
                 }
               >
+                {porRevisar[c.id] > 0 && (
+                  <button
+                    onClick={() => {
+                      setPestana("Pruebas");
+                      setClase(c);
+                    }}
+                    className="w-full text-left font-bold text-red-400 cursor-pointer hover:underline"
+                  >
+                    ● {porRevisar[c.id]} por revisar en Pruebas
+                  </button>
+                )}
                 {!esProfe && c.inicio > hoy ? (
                   <span className="text-[#C9A86C] font-bold">
                     🔒 Se abre el {verFecha(c.inicio)}
                   </span>
                 ) : (
-                  <button
-                    onClick={() => setClase(c)}
-                    className={estilos()}
-                  >
+                  <button onClick={() => setClase(c)} className={estilos()}>
                     <LogIn size={16} />
                     Entrar
                   </button>
@@ -238,8 +301,17 @@ exito("Eliminado correctamente");
                 color={pestana === n ? "principal" : "caqui"}
                 onClick={() => setPestana(n)}
               >
-                {{ Avisos: <Megaphone size={16} />, Tareas: <ClipboardList size={16} />, Pruebas: <FileCheck size={16} /> }[n] ?? <BookOpen size={16} />}
+                {{
+                  Avisos: <Megaphone size={16} />,
+                  Tareas: <ClipboardList size={16} />,
+                  Pruebas: <FileCheck size={16} />,
+                }[n] ?? <BookOpen size={16} />}
                 {n}
+                {n === "Pruebas" && porRevisar[clase.id] > 0 && (
+                  <span className="min-w-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold leading-5">
+                    {porRevisar[clase.id]}
+                  </span>
+                )}
               </Boton>
             ))}
           </div>

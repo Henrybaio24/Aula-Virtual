@@ -1,19 +1,26 @@
 import { estilos } from "../ui/Boton";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
-import { BookOpen, Megaphone, Plus, Trash2, ArrowDown, ArrowUp, Pencil, ExternalLink } from "lucide-react";
+import {
+  BookOpen,
+  Plus,
+  Trash2,
+  ArrowDown,
+  ArrowUp,
+  Pencil,
+  ExternalLink,
+} from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import Agenda from "./Agenda";
 import { Contenido, FormularioSeccion } from "./EditorSeccion";
-import AvisosInicio from "./AvisosInicio";
 
 export default function Inicio({ irA }) {
   const { usuario } = useAuth();
   const esProfe = usuario.rol === "profesor";
   const [nivel, setNivel] = useState(null);
   const [bloques, setBloques] = useState([]);
-  const [editando, setEditando] = useState(null); // posición del bloque, o "nuevo"
+  const [editando, setEditando] = useState(null);
 
   useEffect(() => {
     const a = onSnapshot(doc(db, "niveles", usuario.nivelId), (s) =>
@@ -59,10 +66,7 @@ export default function Inicio({ irA }) {
     />
   );
 
-  const accesos = [
-    { nombre: "Clases", Icono: BookOpen },
-    { nombre: "Avisos", Icono: Megaphone },
-  ];
+  const accesos = [{ nombre: "Clases", Icono: BookOpen }];
 
   return (
     <div className="w-full max-w-7xl! px-4 flex flex-col gap-6">
@@ -72,7 +76,6 @@ export default function Inicio({ irA }) {
         <p className="text-xl mt-1">{`Bienvenido a ${nivel?.nombre ?? ""}`}</p>
         <p className="mt-3 whitespace-pre-line">{nivel?.descripcion}</p>
       </section>
-      <AvisosInicio />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] items-start">
         <div className="flex flex-col gap-6 min-w-0">
           {bloques.length === 0 && !esProfe && (
@@ -159,11 +162,19 @@ export default function Inicio({ irA }) {
         </div>
 
         <aside className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-0">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             {accesos.map(({ nombre, Icono }) => (
               <button
                 key={nombre}
-                onClick={() => irA(nombre)}
+                onClick={() => {
+                  sessionStorage.setItem("clase", "null");
+                  window.dispatchEvent(
+                    new CustomEvent("abrir-clase", {
+                      detail: { clase: null, pestana: "Material" },
+                    }),
+                  );
+                  irA(nombre);
+                }}
                 className="flex flex-col items-center gap-2 border border-[#C9A86C] rounded-xl p-4 hover:border-[#00B8FF] cursor-pointer"
               >
                 <Icono className="text-[#22C55E]" />

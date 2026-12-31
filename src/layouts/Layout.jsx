@@ -37,6 +37,8 @@ import PanelDiagnostico from "../components/admin/PanelDiagnostico";
 import Asistencia from "../components/asistencia/Asistencia";
 import Periodos from "../components/admin/Periodos";
 import Bienvenida from "../components/inicio/Bienvenida";
+import usePendientes from "../components/inicio/usePendientes";
+import CampanaDocente from "../components/inicio/CampanaDocente";
 
 function Logo() {
   const [falta, setFalta] = useState(false);
@@ -90,6 +92,7 @@ export default function Layout() {
   const conNivel = ["profesor", "estudiante"].includes(usuario.rol);
 
   const [diagOculto, setDiagOculto] = useState(false);
+  const pendientes = usePendientes(usuario, diagOculto);
 
   useEffect(() => {
     if (usuario.rol !== "profesor") return;
@@ -149,7 +152,6 @@ export default function Layout() {
               vista: <Inicio irA={setActual} />,
             },
             { nombre: "Clases", Icono: BookOpen, vista: <Clases /> },
-            avisos,
             ...(["profesor", "estudiante"].includes(usuario.rol)
               ? [
                   {
@@ -228,6 +230,11 @@ export default function Layout() {
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium cursor-pointer transition ${actual === nombre ? "bg-[#0F5A3A] text-white shadow-lg" : "hover:bg-white/10"}`}
               >
                 <Icono size={20} /> {nombre}
+                {pendientes[nombre] > 0 && (
+                  <span className="ml-auto min-w-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold text-center leading-6">
+                    {pendientes[nombre]}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -255,12 +262,16 @@ export default function Layout() {
           <button
             onClick={() => setAbierto(!abierto)}
             aria-label="Menú"
-            className="p-2 rounded-lg cursor-pointer hover:bg-white/10"
+            className="relative p-2 rounded-lg cursor-pointer hover:bg-white/10"
           >
             <Menu />
+            {Object.values(pendientes).some((n) => n > 0) && (
+              <span className="absolute top-1 right-1 size-2.5 rounded-full bg-red-600" />
+            )}
           </button>
           <h1 className="flex-1 text-xl font-bold">{actual}</h1>
-          {usuario.rol === "estudiante" && <Notificaciones />}
+          {usuario.rol === "estudiante" && <Notificaciones irA={setActual} />}
+          {usuario.rol === "profesor" && <CampanaDocente irA={setActual} />}
           <span className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F5A3A] border border-[#22C55E]/60 text-sm font-semibold">
             <IconoRol size={18} className="text-[#22C55E]" /> {nombreRol}
             {nivel && (

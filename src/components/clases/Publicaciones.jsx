@@ -28,6 +28,7 @@ import {
 } from "../ui/Comunes";
 import { confirmar as preguntar } from "../ui/Alertas";
 import { exito } from "../ui/Alertas";
+import ListaAvisos, { VistaAviso } from "./Avisos";
 
 export default function Publicaciones({ tipo, claseId }) {
   const { usuario } = useAuth();
@@ -62,8 +63,11 @@ export default function Publicaciones({ tipo, claseId }) {
   }, [tipo, usuario.nivelId, esAdmin, esAviso]);
 
   const visibles = lista.filter((p) =>
-    claseId ? p.claseId === claseId : p.nivelId === "todos",
+    claseId
+      ? p.claseId === claseId || (esAviso && p.nivelId === "todos")
+      : p.nivelId === "todos",
   );
+
   const esMio = (p) =>
     puedePublicar && (esAdmin || p.autorId === usuario.correo);
 
@@ -83,71 +87,92 @@ export default function Publicaciones({ tipo, claseId }) {
           autorNombre: usuario.nombre,
           fecha: serverTimestamp(),
         });
-exito("Guardado correctamente");
+      exito("Guardado correctamente");
       cerrar();
     });
   }
 
   async function eliminar() {
-    if (!(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))) return;
+    if (
+      !(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))
+    )
+      return;
     intentar(async () => {
       await deleteDoc(doc(db, tipo, modal.item.id));
-exito("Eliminado correctamente");
+      exito("Eliminado correctamente");
       cerrar();
     });
   }
 
   return (
     <div className="w-full">
-      <Rejilla
-        items={visibles}
-        nuevo={puedePublicar && `Nuevo ${nombre}`}
-        alCrear={() => setModal({ modo: "nuevo" })}
-      >
-        {(p) => (
-          <Tarjeta
-            key={p.id}
-            titulo={p.titulo}
-            texto={p.contenido}
-            imagen={
-              p.enlace && (
-                <Miniatura
-                  url={p.enlace}
-                  titulo={p.titulo}
-                  alAbrir={() => setModal({ modo: "ver", item: p })}
-                />
-              )
-            }
-            pie={[p.autorNombre, p.fecha?.toDate().toLocaleDateString("es-EC")]
-              .filter(Boolean)
-              .join(" · ")}
-            alAbrir={() => setModal({ modo: "ver", item: p })}
-          >
-            {p.enlace && (
-              <a
-                href={p.enlace}
-                target="_blank"
-                rel="noreferrer"
-                className={enlace}
-              >
-                <ExternalLink size={14} />
-                Abrir enlace
-              </a>
-            )}
-            {esMio(p) && (
-              <button
-                onClick={() => setModal({ modo: "editar", item: p })}
-                className={estilos({ color: "caqui", tamano: "chico" })}
-              >
-                <Pencil size={14} />
-                Editar
-              </button>
-            )}
-          </Tarjeta>
-        )}
-      </Rejilla>
-
-      {modal?.modo === "ver" && (
+      {esAviso ? (
+        <ListaAvisos
+          lista={lista}
+          claseId={claseId}
+          nuevo={puedePublicar && "Nuevo aviso"}
+          alCrear={() => setModal({ modo: "nuevo" })}
+          alVer={(p) => setModal({ modo: "ver", item: p })}
+          alEditar={(p) => setModal({ modo: "editar", item: p })}
+          esMio={esMio}
+        />
+      ) : (
+        <Rejilla
+          items={visibles}
+          nuevo={puedePublicar && `Nuevo ${nombre}`}
+          alCrear={() => setModal({ modo: "nuevo" })}
+        >
+          {(p) => (
+            <Tarjeta
+              key={p.id}
+              titulo={p.titulo}
+              texto={p.contenido}
+              imagen={
+                p.enlace && (
+                  <Miniatura
+                    url={p.enlace}
+                    titulo={p.titulo}
+                    alAbrir={() => setModal({ modo: "ver", item: p })}
+                  />
+                )
+              }
+              pie={[
+                p.nivelId === "todos" && "📢 General",
+                p.autorNombre,
+                p.fecha?.toDate().toLocaleDateString("es-EC"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              alAbrir={() => setModal({ modo: "ver", item: p })}
+            >
+              {p.enlace && (
+                <a
+                  href={p.enlace}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={enlace}
+                >
+                  <ExternalLink size={14} />
+                  Abrir enlace
+                </a>
+              )}
+              {esMio(p) && (
+                <button
+                  onClick={() => setModal({ modo: "editar", item: p })}
+                  className={estilos({ color: "caqui", tamano: "chico" })}
+                >
+                  <Pencil size={14} />
+                  Editar
+                </button>
+              )}
+            </Tarjeta>
+          )}
+        </Rejilla>
+      )}
+      {modal?.modo === "ver" && esAviso && (
+        <VistaAviso aviso={modal.item} alCerrar={cerrar} />
+      )}
+      {modal?.modo === "ver" && !esAviso && (
         <PantallaCompleta ancho="max-w-5xl" alVolver={cerrar}>
           <h2 className="text-2xl font-bold break-words">
             {modal.item.titulo}

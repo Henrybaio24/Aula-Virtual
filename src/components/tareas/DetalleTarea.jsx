@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { doc, setDoc } from "firebase/firestore";
-import { CalendarDays, CheckCircle2, Clock, ExternalLink, Pencil, Upload } from "lucide-react";
-import { db } from "../../config/firebase";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Pencil,
+  Upload,
+} from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { boton, campo, datosDe, enlace, intentar } from "../ui/Comunes";
 import BotonVolver from "../ui/BotonVolver";
@@ -9,6 +14,7 @@ import BotonVolver from "../ui/BotonVolver";
 import { entregarTarea, Companeros, Modalidad } from "../grupos/Grupal";
 import { useEscala } from "../notas/escala";
 import { exito } from "../ui/Alertas";
+import MiEntrega from "./MiEntrega";
 
 export const fecha = (f) => {
   const d = f?.toDate ? f.toDate() : f;
@@ -73,7 +79,11 @@ export default function DetalleTarea({
     if (!url.startsWith("https://"))
       return alert("El enlace debe empezar con https://");
     if (Date.now() >= limite) return alert("La tarea ya venció");
-    intentar(() => entregarTarea(tarea, usuario, url).then(() => exito("Tarea entregada correctamente")));
+    intentar(() =>
+      entregarTarea(tarea, usuario, url).then(() =>
+        exito("Tarea entregada correctamente"),
+      ),
+    );
   }
 
   return (
@@ -155,64 +165,7 @@ export default function DetalleTarea({
                   </button>
                 </>
               ) : (
-                <>
-                  <h3 className="font-bold">Tu entrega</h3>
-                  <Companeros tarea={tarea} />
-                  {mia?.enlace ? (
-                    <>
-                      <p className="flex items-center gap-2 text-sm">
-                        <CheckCircle2 size={18} className="text-[#22C55E]" />{" "}
-                        Enviada: {fecha(mia.fechaEntrega)}
-                      </p>
-                      <a
-                        href={mia.enlace}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`${enlace} flex items-center gap-2`}
-                      >
-                        <ExternalLink size={16} /> Ver mi entrega
-                      </a>
-                    </>
-                  ) : (
-                    <p className="text-sm opacity-70">
-                      {vencida
-                        ? "No enviaste esta tarea."
-                        : "Todavía no has enviado nada."}
-                    </p>
-                  )}
-
-                  {mia?.calificado && (
-                    <div className="bg-[#121212] rounded-xl p-4 text-center">
-                      <p className="text-4xl font-bold text-[#22C55E]">
-                        {convertir(mia.nota)}
-                        <span className="text-lg">/{escala}</span>
-                      </p>
-                      {mia.comentarioProfesor && (
-                        <p className="text-sm mt-2">{mia.comentarioProfesor}</p>
-                      )}
-                    </div>
-                  )}
-
-                  {!vencida && !mia?.calificado && (
-                    <form onSubmit={entregar} className="flex flex-col gap-2">
-                      <input
-                        name="url"
-                        type="url"
-                        required
-                        placeholder="Pega el enlace de Drive o GitHub"
-                        className={campo}
-                      />
-                      <button className={boton}>
-                        <Upload size={16} />
-                        {mia ? "Reemplazar entrega" : "Entregar tarea"}
-                      </button>
-                      <p className="text-xs opacity-70">
-                        En Drive, comparte el archivo con el correo de tu
-                        profesor.
-                      </p>
-                    </form>
-                  )}
-                </>
+                <MiEntrega tarea={tarea} mia={mia} vencida={vencida} />
               )}
             </section>
           </div>

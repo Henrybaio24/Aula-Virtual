@@ -5,19 +5,36 @@ import {
   Award,
   Bell,
   CheckCheck,
+  BookOpen,
   ClipboardList,
+  Clock,
   FileCheck,
+  Megaphone,
+  PlayCircle,
   X,
 } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
-import { finDe, intentar, useColeccion } from "../ui/Comunes";
+import { fechaLocal, finDe, intentar, useColeccion } from "../ui/Comunes";
 import DetalleTarea, { fecha } from "../tareas/DetalleTarea";
 import Pruebas from "../pruebas/Pruebas";
-
 import { useEscala } from "../notas/escala";
+import { irAClase, VistaAviso } from "../clases/Avisos";
 
-export default function Notificaciones() {
+const DIA = 24 * 60 * 60 * 1000;
+const reciente = (p) => !p.fecha || Date.now() - p.fecha.toDate() < 30 * DIA;
+const ms = (f) => f?.toMillis?.() ?? f ?? 0;
+const colores = {
+  "Tarea por vencer": "bg-red-600 text-white",
+  "Prueba sin terminar": "bg-red-600 text-white",
+  "Prueba reabierta": "bg-red-600 text-white",
+  "Tarea pendiente": "bg-[#C9A86C] text-[#121212]",
+  "Nueva prueba": "bg-[#00B8FF] text-[#121212]",
+  "Tarea calificada": "bg-[#22C55E] text-[#121212]",
+  "Prueba calificada": "bg-[#22C55E] text-[#121212]",
+};
+
+export default function Notificaciones({ irA }) {
   const { usuario } = useAuth();
   const { escala, convertir } = useEscala();
   const tareas = useColeccion("tareas", "nivelId", usuario.nivelId);
@@ -32,6 +49,10 @@ export default function Notificaciones() {
     "estudianteId",
     usuario.correo,
   );
+  const avisosNivel = useColeccion("avisos", "nivelId", usuario.nivelId);
+  const avisosGenerales = useColeccion("avisos", "nivelId", "todos");
+  const material = useColeccion("material", "nivelId", usuario.nivelId);
+  const clases = useColeccion("clases", "nivelId", usuario.nivelId);
   const [leidas, setLeidas] = useState(null);
   const [panel, setPanel] = useState(false);
   const [abierta, setAbierta] = useState(null);
@@ -57,21 +78,43 @@ export default function Notificaciones() {
     );
 
   const lista = [
+    ...clases
+      .filter(
+        (c) =>
+          c.inicio &&
+          c.inicio <= fechaLocal(new Date()).slice(0, 10) &&
+          Date.now() - new Date(`${c.inicio}T00:00`) < 30 * DIA,
+      )
+      .map((c) => ({
+        id: `c-${c.id}`,
+        cuando: new Date(`${c.inicio}T00:00`).getTime(),
+        tipo: "publicacion",
+        publicacion: { claseId: c.id },
+        pestana: "Material",
+        Icono: BookOpen,
+        titulo: "Clase disponible",
+        texto: c.titulo,
+        detalle: "Ya puedes entrar",
+      })),
     ...tareas
       .filter(
         (t) =>
           t.fechaLimite.toDate() > new Date() &&
           !entregas.some((e) => e.tareaId === t.id),
       )
-      .map((t) => ({
-        id: `t-${t.id}`,
-        tipo: "tarea",
-        ref: t.id,
-        Icono: ClipboardList,
-        titulo: "Tarea pendiente",
-        texto: t.titulo,
-        detalle: `Vence: ${fecha(t.fechaLimite)}`,
-      })),
+      .map((t) => {
+        const pronto = t.fechaLimite.toDate() - Date.now() < DIA;
+        return {
+          id: `${pronto ? "tv" : "t"}-${t.id}`,
+          cuando: ms(t.creada),
+          tipo: "tarea",
+          ref: t.id,
+          Icono: pronto ? Clock : ClipboardList,
+          titulo: pronto ? "Tarea por vencer" : "Tarea pendiente",
+          texto: t.titulo,
+          detalle: `Vence: ${fecha(t.fechaLimite)}`,
+        };
+      }),
     ...pruebas
       .filter(
         (p) =>
@@ -80,6 +123,7 @@ export default function Notificaciones() {
       )
       .map((p) => ({
         id: `p-${p.id}`,
+        cuando: ms(p.creada ?? p.abre),
         tipo: "prueba",
         ref: p.id,
         modo: "inicio",
@@ -88,16 +132,59 @@ export default function Notificaciones() {
         texto: p.titulo,
         detalle: p.abre ? `Abre: ${fecha(p.abre)}` : "Disponible",
       })),
+    ...resultados
+      .filter((r) => {
+        const p = pruebas.find((x) => x.id === r.pruebaId);
+        return (
+          p &&
+          r.estado === "en_curso" &&
+          finDe(p, r.inicio, r.reabiertaHasta) > Date.now()
+        );
+      })
+      .map((r) => ({
+        id: `pc-${r.id}-${r.reabiertaHasta ?? ""}`,
+        cuando: ms(r.inicio),
+        tipo: "prueba",
+        ref: r.pruebaId,
+        modo: "inicio",
+        Icono: PlayCircle,
+        titulo: r.reabiertaHasta ? "Prueba reabierta" : "Prueba sin terminar",
+        texto: pruebas.find((p) => p.id === r.pruebaId).titulo,
+        detalle: "Entra para continuar",
+      })),
+    ...[...avisosNivel, ...avisosGenerales].filter(reciente).map((a) => ({
+      id: `a-${a.id}`,
+      cuando: ms(a.fecha),
+      tipo: "publicacion",
+      publicacion: a,
+      pestana: "Avisos",
+      Icono: Megaphone,
+      titulo: "Nuevo aviso",
+      texto: a.titulo,
+      detalle: a.autorNombre,
+    })),
+    ...material.filter(reciente).map((m) => ({
+      id: `m-${m.id}`,
+      cuando: ms(m.fecha),
+      tipo: "publicacion",
+      publicacion: m,
+      pestana: "Material",
+      Icono: BookOpen,
+      titulo: "Nuevo material",
+      texto: m.titulo,
+      detalle: m.autorNombre,
+    })),
     ...entregas
       .filter((e) => e.calificado && tareas.some((t) => t.id === e.tareaId))
       .map((e) => ({
         id: `ne-${e.id}-${e.nota}`,
+        cuando: ms(e.fechaEntrega),
         tipo: "tarea",
         ref: e.tareaId,
         Icono: Award,
         titulo: "Tarea calificada",
         texto: tareas.find((t) => t.id === e.tareaId).titulo,
-        detalle: `${convertir(e.nota)}/${escala}`,
+        detalle: `${convertir(e.nota)}/${escala}${e.comentarioProfesor ? ` · ${e.comentarioProfesor}` : ""}`,
       })),
     ...resultados
       .filter(
@@ -106,22 +193,29 @@ export default function Notificaciones() {
       )
       .map((r) => ({
         id: `nr-${r.id}-${r.nota}`,
+        cuando: ms(r.inicio),
         tipo: "prueba",
         ref: r.pruebaId,
         modo: "revision",
         Icono: Award,
         titulo: "Prueba calificada",
         texto: pruebas.find((p) => p.id === r.pruebaId).titulo,
-        detalle: `${convertir(r.nota)}/${escala}`,
+        detalle: `${convertir(r.nota)}/${escala}${r.comentario ? ` · ${r.comentario}` : ""}`,
       })),
   ];
+  lista.sort((a, b) => b.cuando - a.cuando);
+
   const sinLeer = leidas ? lista.filter((n) => !leidas.includes(n.id)) : [];
   const ordenada = [...sinLeer, ...lista.filter((n) => !sinLeer.includes(n))];
 
   function abrir(n) {
-    marcar([n.id]);
     setPanel(false);
-    setAbierta(n);
+    if (n.pestana !== "Avisos") marcar([n.id]);
+    if (n.tipo !== "publicacion") return setAbierta(n);
+    if (!irAClase(clases, n.publicacion.claseId, n.pestana, irA)) {
+      marcar([n.id]);
+      setAbierta(n);
+    }
   }
 
   const tarea =
@@ -193,7 +287,9 @@ export default function Notificaciones() {
                         onClick={() => abrir(n)}
                         className={`w-full flex gap-3 items-start text-left rounded-xl p-3 border cursor-pointer hover:border-[#00B8FF] ${nueva ? "bg-neutral-900 border-[#22C55E]" : "border-neutral-800 opacity-60"}`}
                       >
-                        <span className="rounded-full p-2 bg-[#0F5A3A]">
+                        <span
+                          className={`rounded-full p-2 ${colores[n.titulo] ?? "bg-[#0F5A3A]"}`}
+                        >
                           <n.Icono size={18} />
                         </span>
                         <span className="flex-1 min-w-0">
@@ -222,6 +318,10 @@ export default function Notificaciones() {
           </div>,
           document.body,
         )}
+
+      {abierta?.tipo === "publicacion" && (
+        <VistaAviso aviso={abierta.publicacion} alCerrar={cerrar} />
+      )}
 
       {tarea &&
         createPortal(

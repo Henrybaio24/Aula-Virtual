@@ -51,8 +51,13 @@ function useNotas(filtro, valor) {
                 ? "Individual"
                 : "—"),
           limite: aFecha(a.fechaLimite ?? a.cierra),
-          entregado: aFecha(x.entregada ?? x.enviado ?? x.fecha),
-          observacion: x.comentario ?? x.observacion ?? "—",
+          entregado:
+            tipo === "Prueba"
+              ? x.inicio
+                ? new Date(x.inicio)
+                : null
+              : aFecha(x.fechaEntrega),
+          observacion: x.comentarioProfesor || x.comentario || "—",
         },
       ];
     });

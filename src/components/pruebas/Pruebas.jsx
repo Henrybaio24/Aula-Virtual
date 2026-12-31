@@ -95,11 +95,12 @@ export default function Pruebas({
       return aviso(
         "No se puede eliminar: esta prueba ya tiene resultados registrados",
       );
-    if (!(await preguntar(`¿Eliminar "${p.titulo}"?`, { peligro: true }))) return;
+    if (!(await preguntar(`¿Eliminar "${p.titulo}"?`, { peligro: true })))
+      return;
     intentar(async () => {
       await deleteDoc(doc(db, "pruebas", p.id, "privado", "clave"));
       await deleteDoc(doc(db, "pruebas", p.id));
-exito("Eliminado correctamente");
+      exito("Eliminado correctamente");
     });
   }
   return (
@@ -124,6 +125,10 @@ exito("Eliminado correctamente");
                   >
                     <BarChart3 size={14} />
                     Resultados ({dePrueba(p).length})
+                    {dePrueba(p).some(
+                      (r) => r.estado === "pendiente_revision",
+                    ) &&
+                      ` · ${dePrueba(p).filter((r) => r.estado === "pendiente_revision").length} por revisar`}
                   </button>
                   {dePrueba(p).length === 0 && (
                     <button

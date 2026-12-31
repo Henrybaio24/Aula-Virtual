@@ -28,6 +28,15 @@ export function entregarTarea(tarea, usuario, enlace) {
   return lote.commit();
 }
 
+export function quitarEntrega(tarea, usuario) {
+  const miembros = miGrupo(tarea, usuario.correo)?.miembros ?? [usuario.correo];
+  const lote = writeBatch(db);
+  miembros.forEach((correo) =>
+    lote.delete(doc(db, "entregasTareas", `${tarea.id}_${correo}`)),
+  );
+  return lote.commit();
+}
+
 export function Companeros({ tarea }) {
   const { usuario } = useAuth();
   const grupo = miGrupo(tarea, usuario.correo);

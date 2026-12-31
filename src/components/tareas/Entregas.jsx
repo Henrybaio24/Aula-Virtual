@@ -73,7 +73,11 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
                 : "Pendiente";
           return { u, entrega, estado };
         })
-        .sort((a, b) => a.u.nombre.localeCompare(b.u.nombre))
+        .sort(
+          (a, b) =>
+            (b.estado === "Por calificar") - (a.estado === "Por calificar") ||
+            a.u.nombre.localeCompare(b.u.nombre),
+        )
     : [];
 
   const filas = todas.filter(({ u, estado }) =>
@@ -82,6 +86,15 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
       .includes(buscar.toLowerCase()),
   );
   const contar = (estado) => todas.filter((f) => f.estado === estado).length;
+  const porCalificar = datos.tareas
+    .map((t) => ({
+      t,
+      clase: datos.clases.find((c) => c.id === t.claseId)?.titulo,
+      n: datos.entregasTareas.filter((e) => e.tareaId === t.id && !e.calificado)
+        .length,
+    }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => a.t.fechaLimite?.toMillis() - b.t.fechaLimite?.toMillis());
   // Grupo del estudiante que se está calificando
   const grupo = tarea?.grupos?.find((g) =>
     g.miembros.includes(calificando?.u.correo),
@@ -121,7 +134,7 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
           });
       });
       await lote.commit();
-exito("Calificación guardada");
+      exito("Calificación guardada");
       setCalificando(null);
     } catch (error) {
       aviso("No se pudo calificar: " + error.message, "error");
@@ -143,6 +156,34 @@ exito("Calificación guardada");
           </div>
         )}
       </div>
+      {porCalificar.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="font-bold text-[#C9A86C]">Pendientes de calificar</p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-48 overflow-y-auto">
+            {porCalificar.map(({ t, clase, n }) => (
+              <button
+                key={t.id}
+                onClick={() => {
+                  setClaseId(t.claseId);
+                  setTareaId(t.id);
+                  setBuscar("");
+                }}
+                className={`flex items-center gap-3 p-3 rounded-xl border text-left cursor-pointer hover:bg-white/10 ${tareaId === t.id ? "border-[#22C55E] bg-[#0F5A3A]/40" : "border-[#C9A86C]/50"}`}
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold truncate">{t.titulo}</span>
+                  <span className="block text-xs opacity-70 truncate">
+                    {clase}
+                  </span>
+                </span>
+                <span className="min-w-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold text-center leading-6">
+                  {n}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row gap-3">
         <select
           value={claseId}
@@ -224,7 +265,10 @@ exito("Calificación guardada");
                           href={f.entrega.enlace}
                           target="_blank"
                           rel="noreferrer"
-                          className={estilos({ color: "azul", tamano: "chico" })}
+                          className={estilos({
+                            color: "azul",
+                            tamano: "chico",
+                          })}
                         >
                           <ExternalLink size={14} />
                           Abrir
@@ -240,7 +284,10 @@ exito("Calificación guardada");
                       {(f.entrega || f.estado === "Vencida") && (
                         <button
                           onClick={() => setCalificando(f)}
-                          className={estilos({ color: "verde", tamano: "chico" })}
+                          className={estilos({
+                            color: "verde",
+                            tamano: "chico",
+                          })}
                         >
                           <CheckSquare size={14} />
                           Calificar
