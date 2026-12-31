@@ -1,5 +1,15 @@
 import { estilos } from "../ui/Boton";
-import { Trash2, Eye, RefreshCw, EyeOff, Lock, Unlock, Pencil, Plus, Mail } from "lucide-react";
+import {
+  Trash2,
+  Eye,
+  RefreshCw,
+  EyeOff,
+  Lock,
+  Unlock,
+  Pencil,
+  Plus,
+  Mail,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   collection,
@@ -125,7 +135,7 @@ export default function PanelDiagnostico() {
         asignadoPor: usuario.nombre,
       });
       await lote.commit();
-exito("Nivel actualizado");
+      exito("Nivel actualizado");
     });
   }
 
@@ -145,21 +155,26 @@ exito("Nivel actualizado");
       "El código sirve una sola vez, no lo compartas. Después entrarás solo con Google.",
     ].join("\n");
     return (
-      "https://mail.google.com/mail/?view=cm&fs=1" +
-      `&to=${encodeURIComponent(a.correo ?? "")}` +
+      `https://mail.google.com/mail/?authuser=${encodeURIComponent(import.meta.env.VITE_CORREO_CLUB)}&view=cm&fs=1` +
+      +`&to=${encodeURIComponent(a.correo ?? "")}` +
       `&su=${encodeURIComponent("Tu código de ingreso al Club de Programación")}` +
       `&body=${encodeURIComponent(texto)}`
     );
   }
 
   async function eliminar(a) {
-    if (!(await preguntar(`¿Eliminar el diagnóstico de ${a.nombre}?`, { peligro: true }))) return;
+    if (
+      !(await preguntar(`¿Eliminar el diagnóstico de ${a.nombre}?`, {
+        peligro: true,
+      }))
+    )
+      return;
     intentar(async () => {
       const lote = writeBatch(db);
       if (a.codigo) lote.delete(doc(db, "codigos", a.codigo));
       lote.delete(doc(db, "aspirantes", a.id));
       await lote.commit();
-exito("Eliminado correctamente");
+      exito("Eliminado correctamente");
     });
   }
 
@@ -341,7 +356,10 @@ exito("Eliminado correctamente");
                     )}
                   </td>
                   <td className={celda}>
-                    <button onClick={() => setRevisando(a)} className={estilos({ color: "azul", tamano: "chico" })}>
+                    <button
+                      onClick={() => setRevisando(a)}
+                      className={estilos({ color: "azul", tamano: "chico" })}
+                    >
                       <Eye size={14} />
                       Revisar
                     </button>{" "}
