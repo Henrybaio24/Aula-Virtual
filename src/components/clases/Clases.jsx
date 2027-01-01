@@ -30,17 +30,16 @@ import {
   Tarjeta,
   campo,
   datosDe,
-  enlace,
   intentar,
   fechaLocal,
 } from "../ui/Comunes";
 import Publicaciones from "./Publicaciones";
 import Tareas from "../tareas/Tareas";
 import Pruebas from "../pruebas/Pruebas";
-import { confirmar as preguntar } from "../ui/Alertas";
-import { exito } from "../ui/Alertas";
+import { exito, aviso, confirmar as preguntar } from "../ui/Alertas";
+import { datos } from "../../utils/firestore";
+import { esquemaClase, validarConZod } from "../../utils/validaciones";
 
-// "2026-12-25" -> "25/12/2026"
 const verFecha = (f) => f.split("-").reverse().join("/");
 
 export default function Clases() {
@@ -107,7 +106,7 @@ export default function Clases() {
     const delNivel = where("nivelId", "==", usuario.nivelId);
     const bajas = [
       onSnapshot(query(collection(db, "pruebas"), delNivel), (s) => {
-        pruebas = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setLista(datos(s));
         sumar();
       }),
       onSnapshot(
@@ -127,16 +126,15 @@ export default function Clases() {
 
   function guardar(e) {
     e.preventDefault();
-    const d = datosDe(e);
-    if (d.fin < d.inicio) {
-      alert("La fecha de fin no puede ser antes de la fecha de inicio");
-      return;
-    }
+    const res = validarConZod(esquemaClase, datosDe(e));
+    if (!res.ok) return aviso(res.error);
+
     intentar(async () => {
-      if (modal.item) await updateDoc(doc(db, "clases", modal.item.id), d);
+      if (modal.item)
+        await updateDoc(doc(db, "clases", modal.item.id), res.datos);
       else
         await addDoc(collection(db, "clases"), {
-          ...d,
+          ...res.datos,
           nivelId: usuario.nivelId,
           creada: Date.now(),
         });
@@ -166,7 +164,7 @@ export default function Clases() {
         query(collection(db, nombre), where("nivelId", "==", usuario.nivelId)),
       );
       if (s.docs.some((d) => d.data().claseId === id)) {
-        alert(
+        aviso(
           "Primero elimina los avisos, material, tareas y pruebas de esta clase",
         );
         return false;
@@ -238,11 +236,10 @@ export default function Clases() {
             titulo={modal.item ? "Editar clase" : "Nueva clase"}
             alCerrar={() => setModal(null)}
           >
-            <form onSubmit={guardar} className="flex flex-col gap-3">
+            <form onSubmit={guardar} noValidate className="flex flex-col gap-3">
               <input
                 name="titulo"
                 placeholder="Ej: Clase 1 - Variables"
-                required
                 autoFocus
                 maxLength={80}
                 defaultValue={modal.item?.titulo}
@@ -253,7 +250,6 @@ export default function Clases() {
                 <input
                   type="date"
                   name="inicio"
-                  required
                   defaultValue={modal.item?.inicio}
                   className={campo}
                 />
@@ -263,7 +259,6 @@ export default function Clases() {
                 <input
                   type="date"
                   name="fin"
-                  required
                   defaultValue={modal.item?.fin}
                   className={campo}
                 />

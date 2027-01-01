@@ -6,6 +6,19 @@ import { useAuth } from "../../contexts/AuthContext";
 const inicial = { escala: 10, decimales: 2, minima: 7, pesoFormativas: 70 };
 const media = (lista) => lista.reduce((s, n) => s + n.nota, 0) / lista.length;
 
+export const promediarNotas = (notas, pesoFormativas) => {
+    if (!notas.length) return null;
+    const sum = notas.filter((n) => n.categoria === "Sumativa");
+    const form = notas.filter((n) => n.categoria !== "Sumativa");
+    if (!sum.length || !form.length) return media(notas);
+    return (media(form) * pesoFormativas + media(sum) * (100 - pesoFormativas)) / 100;
+};
+
+export const convertirNota = (n, { escala, decimales }) => {
+    const factor = 10 ** decimales;
+    return typeof n === "number" ? Math.round((n * escala * factor) / 10) / factor : "—";
+};
+
 export function useEscala() {
     const { usuario } = useAuth();
     const [config, setConfig] = useState(inicial);
@@ -16,20 +29,10 @@ export function useEscala() {
             (s) => setConfig({ ...inicial, ...s.data() }));
     }, [usuario.nivelId]);
 
-    const { escala, decimales, minima, pesoFormativas } = config;
-    const factor = 10 ** decimales;
+    const { escala, minima, pesoFormativas } = config;
 
-    // Las notas se guardan sobre 10 y se convierten al mostrarlas
-    const convertir = (n) =>
-        typeof n === "number" ? Math.round((n * escala * factor) / 10) / factor : "—";
-
-    const promediar = (notas) => {
-        if (!notas.length) return null;
-        const sumativas = notas.filter((n) => n.categoria === "Sumativa");
-        const formativas = notas.filter((n) => n.categoria !== "Sumativa");
-        if (!sumativas.length || !formativas.length) return media(notas);
-        return (media(formativas) * pesoFormativas + media(sumativas) * (100 - pesoFormativas)) / 100;
-    };
+    const convertir = (n) => convertirNota(n, config);
+    const promediar = (notas) => promediarNotas(notas, pesoFormativas);
 
     const guardar = (nueva) => setDoc(doc(db, "configuracion", usuario.nivelId), nueva);
 

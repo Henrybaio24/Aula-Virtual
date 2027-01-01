@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useEscala } from "../notas/escala";
 import { boton, campo } from "../ui/Comunes";
 import { aviso, exito } from "../ui/Alertas";
+import { esquemaConfiguracion, validarConZod } from "../../utils/validaciones";
 
 export default function Configuracion() {
   const { config, guardar } = useEscala();
@@ -13,18 +14,11 @@ export default function Configuracion() {
 
   async function enviar(e) {
     e.preventDefault();
-    const nueva = {
-      escala: Number(form.escala),
-      decimales: Number(form.decimales),
-      minima: Number(form.minima),
-      pesoFormativas: Number(form.pesoFormativas),
-    };
-    if (nueva.minima > nueva.escala)
-      return aviso(
-        "La nota para aprobar no puede ser mayor que la nota máxima",
-      );
+    const res = validarConZod(esquemaConfiguracion, form);
+    if (!res.ok) return aviso(res.error);
+
     try {
-      await guardar(nueva);
+      await guardar(res.datos);
       exito("Configuración guardada");
     } catch (error) {
       aviso("No se pudo guardar: " + error.message, "error");
@@ -39,7 +33,6 @@ export default function Configuracion() {
         min={min}
         max={max}
         step="any"
-        required
         value={form[dato]}
         onChange={(e) => cambiar(dato, e.target.value)}
         className={campo}
@@ -48,7 +41,11 @@ export default function Configuracion() {
   );
 
   return (
-    <form onSubmit={enviar} className="w-full px-4 flex flex-col gap-4">
+    <form
+      onSubmit={enviar}
+      noValidate
+      className="w-full px-4 flex flex-col gap-4"
+    >
       <section className="border border-[#C9A86C] rounded-2xl p-5 flex flex-col gap-3">
         <h2 className="text-xl font-bold">Calificación</h2>
         {numero("escala", "Nota máxima (ej: 10, 20, 50, 100)", 1, 1000)}
@@ -80,7 +77,9 @@ export default function Configuracion() {
         </p>
       </section>
 
-      <button className={boton}><Save size={16} /> Guardar configuración</button>
+      <button className={boton}>
+        <Save size={16} /> Guardar configuración
+      </button>
     </form>
   );
 }

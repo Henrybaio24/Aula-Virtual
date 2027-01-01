@@ -6,9 +6,9 @@ import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import { RanuraContext, boton, fechaLocal, intentar } from "../ui/Comunes";
 import { estilos } from "../ui/Boton";
+import { formatearFecha } from "../../utils/fechas";
 
-const verFecha = (f) =>
-  f?.toDate?.().toLocaleDateString("es-EC", { dateStyle: "long" }) ?? "";
+const verFecha = (f) => formatearFecha(f, { dateStyle: "long" });
 
 export function irAClase(clases, claseId, pestana, irA) {
   const hoy = fechaLocal(new Date()).slice(0, 10);

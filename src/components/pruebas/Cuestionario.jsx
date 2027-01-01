@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight, ListChecks, Send } from "lucide-react";
 import { boton, campo } from "../ui/Comunes";
 import { extras, ResponderExtra } from "./tiposExtra";
 
-// "lista", "incompleta" o "blanco"
 function estadoDe(p, valor = "") {
   if (!String(valor ?? "").trim()) return "blanco";
   if (["emparejar", "ordenar"].includes(p.tipo)) {

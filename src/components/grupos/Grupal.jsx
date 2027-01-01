@@ -6,7 +6,6 @@ import { User, Users } from "lucide-react";
 const miGrupo = (tarea, correo) =>
   tarea.grupos?.find((g) => g.miembros.includes(correo));
 
-// Guarda el mismo enlace para cada integrante del grupo
 export function entregarTarea(tarea, usuario, enlace) {
   const grupo = miGrupo(tarea, usuario.correo);
   const miembros = grupo?.miembros ?? [usuario.correo];

@@ -9,6 +9,7 @@ import Clases from "../clases/Clases";
 import Estudiantes from "../usuarios/Estudiantes";
 import Entregas from "../tareas/Entregas";
 import Calificaciones from "../notas/Calificaciones";
+import { datos } from "../../utils/firestore";
 
 export default function VerNivel() {
   const sesion = useAuth();
@@ -17,10 +18,7 @@ export default function VerNivel() {
   const [pestana, setPestana] = useState("Inicio");
 
   useEffect(
-    () =>
-      onSnapshot(collection(db, "niveles"), (s) =>
-        setNiveles(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      ),
+    () => onSnapshot(collection(db, "niveles"), (s) => setNiveles(datos(s))),
     [],
   );
 
@@ -65,7 +63,12 @@ export default function VerNivel() {
                 color={pestana === n ? "principal" : "caqui"}
                 onClick={() => setPestana(n)}
               >
-                {{ Inicio: <Home size={16} />, Estudiantes: <Users size={16} />, Entregas: <Inbox size={16} />, Notas: <Award size={16} /> }[n] ?? <BookOpen size={16} />}
+                {{
+                  Inicio: <Home size={16} />,
+                  Estudiantes: <Users size={16} />,
+                  Entregas: <Inbox size={16} />,
+                  Notas: <Award size={16} />,
+                }[n] ?? <BookOpen size={16} />}
                 {n}
               </Boton>
             ))}

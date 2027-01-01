@@ -8,6 +8,7 @@ import Accion from "./Accion";
 import { aviso } from "./Alertas";
 import { estilos } from "./Boton";
 import { Plus, Save } from "lucide-react";
+import { datos } from "../../utils/firestore";
 
 export const RanuraContext = createContext(undefined);
 
@@ -22,7 +23,6 @@ export const fechaLocal = (f) =>
     .toISOString()
     .slice(0, 16);
 
-// Una prueba termina cuando se acaban los minutos o llega la hora de cierre
 export const finDe = (prueba, inicio, reabiertaHasta) =>
   reabiertaHasta ??
   Math.min(
@@ -41,19 +41,14 @@ export async function intentar(accion) {
 
 export function useColeccion(nombre, filtro, valor) {
   const [lista, setLista] = useState([]);
-  useEffect(
-    () =>
-      onSnapshot(
-        query(collection(db, nombre), where(filtro, "==", valor)),
-        (s) => setLista(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      ),
-    [nombre, filtro, valor],
-  );
+  useEffect(() => {
+    const ref = collection(db, nombre);
+    const consulta = filtro ? query(ref, where(filtro, "==", valor)) : ref;
+    return onSnapshot(consulta, (s) => setLista(datos(s)));
+  }, [nombre, filtro, valor]);
   return lista;
 }
 
-// Buscador, botón de crear y lista en filas.
-// Dentro de una clase no hay buscador y el botón sube a la franja de arriba.
 export function Rejilla({ items, nuevo, alCrear, children }) {
   const ranura = useContext(RanuraContext);
   const enClase = ranura !== undefined;
@@ -143,3 +138,6 @@ export function usePeriodo() {
   );
   return periodo;
 }
+
+export const celda = "p-2 border-b border-neutral-800 text-left";
+export const celdaBase = "p-2 border-b border-neutral-800";

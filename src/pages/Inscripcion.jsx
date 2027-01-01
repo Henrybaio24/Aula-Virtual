@@ -6,6 +6,7 @@ import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { boton, campo, datosDe } from "../components/ui/Comunes";
+import { esquemaCodigo, validarConZod } from "../utils/validaciones";
 
 export default function Inscripcion() {
   const { usuario, salir } = useAuth();
@@ -17,10 +18,9 @@ export default function Inscripcion() {
   async function ingresar(e) {
     e.preventDefault();
     setError("");
-    const codigo = datosDe(e)
-      .codigo.toUpperCase()
-      .replace(/[^A-Z0-9]/g, "");
-    if (!codigo) return setError("Escribe tu código");
+    const res = validarConZod(esquemaCodigo, datosDe(e).codigo ?? "");
+    if (!res.ok) return setError(res.error);
+    const codigo = res.datos;
     setEnviando(true);
     try {
       const ref = doc(db, "codigos", codigo);
@@ -42,7 +42,7 @@ export default function Inscripcion() {
         fechaRegistro: serverTimestamp(),
         codigo,
       });
-      lote.delete(ref); // el código sirve una sola vez
+      lote.delete(ref);
       await lote.commit();
       window.location.reload();
     } catch (e) {
@@ -55,6 +55,7 @@ export default function Inscripcion() {
     <main className="min-h-dvh flex items-center justify-center p-4">
       <form
         onSubmit={ingresar}
+        noValidate
         className="w-full max-w-md rounded-3xl border border-[#C9A86C]/60 bg-neutral-900 p-8 flex flex-col gap-4 text-center"
       >
         <h1 className="text-2xl font-bold">Ingresa tu código</h1>

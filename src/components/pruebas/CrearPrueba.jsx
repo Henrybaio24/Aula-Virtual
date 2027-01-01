@@ -14,9 +14,10 @@ import {
   exportar,
   EditorRespuesta,
 } from "./tiposExtra";
-import { confirmar as preguntar } from "../ui/Alertas";
+import { aviso, confirmar as preguntar } from "../ui/Alertas";
 import { useEscala } from "../notas/escala";
 import { valorDe } from "./Cuestionario";
+import { esquemaPrueba, validarConZod } from "../../utils/validaciones";
 
 const tarjeta =
   "border border-[#C9A86C]/60 rounded-2xl p-5 bg-neutral-900 flex flex-col gap-3";
@@ -95,7 +96,8 @@ export default function CrearPrueba({
 
   const cambiar = (id, cambios) =>
     setPreguntas((l) => l.map((p) => (p.id === id ? { ...p, ...cambios } : p)));
-  const salir = async () => (await preguntar("¿Salir sin guardar?")) && alCerrar();
+  const salir = async () =>
+    (await preguntar("¿Salir sin guardar?")) && alCerrar();
 
   function quitarOpcion(p, i) {
     const correcta =
@@ -105,13 +107,23 @@ export default function CrearPrueba({
 
   function publicar(e) {
     e.preventDefault();
-    if (!preguntas.length) return alert("Agrega al menos una pregunta");
+    const res = validarConZod(esquemaPrueba, {
+      titulo,
+      minutos,
+      diagnostico: Boolean(diagnostico),
+      categoria,
+      abre,
+      cierra,
+      sobre: String(sobre ?? ""),
+    });
+    if (!res.ok) return aviso(res.error);
+
+    if (!preguntas.length) return aviso("Agrega al menos una pregunta");
     for (const [i, p] of preguntas.entries()) {
       const error = validar(p);
-      if (error) return alert(`Pregunta ${i + 1}: ${error}`);
+      if (error) return aviso(`Pregunta ${i + 1}: ${error}`);
     }
-    if (!diagnostico && new Date(cierra) <= new Date(abre))
-      return alert("La hora de cierre debe ser posterior a la de apertura");
+
     setGuardando(true);
     intentar(async () => {
       const ref = diagnostico
@@ -121,13 +133,13 @@ export default function CrearPrueba({
           : doc(collection(db, "pruebas"));
       const partes = preguntas.map(exportar);
       const datos = {
-        titulo: titulo.trim(),
+        titulo: res.datos.titulo,
         ...(!diagnostico && {
           categoria,
           abre: new Date(abre),
           cierra: new Date(cierra),
         }),
-        minutos: Number(minutos),
+        minutos: res.datos.minutos,
         ...(diagnostico && { sobre: Number(sobre) || null }),
         preguntas: preguntas.map((p, i) => ({
           tipo: p.tipo,
@@ -173,6 +185,7 @@ export default function CrearPrueba({
     >
       <form
         onSubmit={publicar}
+        noValidate
         className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] items-start gap-4 text-left"
       >
         {/* MENÚ: a la derecha y fijo en pantallas grandes */}
@@ -188,7 +201,6 @@ export default function CrearPrueba({
             <input
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              required
               placeholder="Ej: Prueba de variables"
               className={campo}
             />
@@ -198,7 +210,6 @@ export default function CrearPrueba({
               Calificar sobre
               <input
                 type="number"
-                min="1"
                 value={sobre}
                 onChange={(e) => setSobre(e.target.value)}
                 placeholder={`Suma de puntos: ${suma}`}
@@ -225,7 +236,6 @@ export default function CrearPrueba({
                   type="datetime-local"
                   value={abre}
                   onChange={(e) => setAbre(e.target.value)}
-                  required
                   className={campo}
                 />
               </label>
@@ -235,7 +245,6 @@ export default function CrearPrueba({
                   type="datetime-local"
                   value={cierra}
                   onChange={(e) => setCierra(e.target.value)}
-                  required
                   className={campo}
                 />
               </label>
@@ -245,10 +254,8 @@ export default function CrearPrueba({
             Minutos para resolverla
             <input
               type="number"
-              min="1"
               value={minutos}
               onChange={(e) => setMinutos(e.target.value)}
-              required
               className={campo}
             />
           </label>
@@ -310,12 +317,10 @@ export default function CrearPrueba({
                     Puntos
                     <input
                       type="number"
-                      min="1"
                       value={p.puntos}
                       onChange={(e) =>
                         cambiar(p.id, { puntos: e.target.value })
                       }
-                      required
                       className="bg-neutral-800 px-2 py-1 rounded w-16"
                     />
                   </label>
@@ -337,7 +342,6 @@ export default function CrearPrueba({
               <textarea
                 value={p.enunciado}
                 onChange={(e) => cambiar(p.id, { enunciado: e.target.value })}
-                required
                 rows="2"
                 placeholder="Escribe la pregunta"
                 className={campo}
@@ -370,7 +374,6 @@ export default function CrearPrueba({
                       <input
                         value={o}
                         readOnly={p.tipo === "vf"}
-                        required
                         placeholder={`Opción ${i + 1}`}
                         className={campo}
                         onChange={(e) =>
@@ -386,7 +389,10 @@ export default function CrearPrueba({
                           type="button"
                           aria-label="Quitar opción"
                           onClick={() => quitarOpcion(p, i)}
-                          className={estilos({ color: "rojo", tamano: "chico" })}
+                          className={estilos({
+                            color: "rojo",
+                            tamano: "chico",
+                          })}
                         >
                           <Trash2 size={16} />
                         </button>

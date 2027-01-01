@@ -1,26 +1,7 @@
-import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Code2, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-
-function Logo() {
-  const [falta, setFalta] = useState(false);
-  // El logo va en la carpeta public, con el nombre logo.png
-  return (
-    <div className="size-40 rounded-full bg-[#F7E9CC] border-4 border-[#C9A86C] shadow-xl shadow-black/50 flex items-center justify-center overflow-hidden">
-      {falta ? (
-        <Code2 size={64} className="text-[#0F5A3A]" />
-      ) : (
-        <img
-          src="/logo.jpg"
-          alt="Logo del Club de Programación"
-          onError={() => setFalta(true)}
-          className="size-full object-contain p-2"
-        />
-      )}
-    </div>
-  );
-}
+import Logo from "../components/ui/Logo";
 
 const mensaje = (error) => {
   if (error.includes("popup-closed") || error.includes("cancelled-popup"))
@@ -38,7 +19,7 @@ export default function Login() {
   return (
     <main className="min-h-dvh flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,#0F5A3A,#121212_65%)]">
       <section className="w-full max-w-md rounded-3xl bg-[#121212]/90 border border-[#C9A86C]/60 shadow-2xl shadow-black/60 p-8 flex flex-col items-center gap-5 text-center">
-        <Logo />
+        <Logo grande />
         <div>
           <p className="text-sm text-[#C9A86C]">
             Unidad Educativa Fiscal Benito Juárez

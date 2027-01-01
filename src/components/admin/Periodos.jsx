@@ -14,33 +14,27 @@ import autoTable from "jspdf-autotable";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import { descargarExcel } from "../notas/reportes";
-import { aviso } from "../ui/Alertas";
-import { boton, campo, datosDe, fechaLocal, intentar } from "../ui/Comunes";
-import { confirmar as preguntar } from "../ui/Alertas";
+import { aviso, confirmar as preguntar } from "../ui/Alertas";
+import {
+  boton,
+  campo,
+  celdaBase as celda,
+  datosDe,
+  fechaLocal,
+  intentar,
+} from "../ui/Comunes";
+import { promediarNotas, convertirNota } from "../notas/escala";
+import {
+  esquemaPeriodoInicio,
+  esquemaPeriodoCierre,
+  validarConZod,
+} from "../../utils/validaciones";
 
-// Se lee una sola vez (no queda escuchando) para gastar poco
 const leer = async (nombre) =>
   (await getDocs(collection(db, nombre))).docs.map((d) => ({
     id: d.id,
     ...d.data(),
   }));
-
-const media = (l) => l.reduce((s, n) => s + n.nota, 0) / l.length;
-
-// Mismo cálculo que en notas/escala
-function promedio(notas, config) {
-  const { escala, decimales, pesoFormativas } = config;
-  if (!notas.length) return "—";
-  const sum = notas.filter((n) => n.categoria === "Sumativa");
-  const form = notas.filter((n) => n.categoria !== "Sumativa");
-  const base =
-    !sum.length || !form.length
-      ? media(notas)
-      : (media(form) * pesoFormativas + media(sum) * (100 - pesoFormativas)) /
-        100;
-  const factor = 10 ** decimales;
-  return Math.round((base * escala * factor) / 10) / factor;
-}
 
 const columnas = [
   "Estudiante",
@@ -84,10 +78,9 @@ export default function Periodos() {
 
   async function cerrar(e) {
     e.preventDefault();
-    const { nombre, inicio, fin } = datosDe(e);
-    if (fin < inicio)
-      return aviso("La fecha de fin no puede ser antes del inicio");
-    const id = nombre.trim().replaceAll("/", "-");
+    const res = validarConZod(esquemaPeriodoCierre, datosDe(e));
+    if (!res.ok) return aviso(res.error);
+    const { nombre: id, inicio, fin } = res.datos;
     const repetido = cerrados.some((c) => c.periodo === id);
     if (
       !(await preguntar(
@@ -131,7 +124,6 @@ export default function Periodos() {
           .filter((a) => enRango(a.creada ?? a.abre ?? a.fechaLimite))
           .map((a) => [a.id, a]),
       );
-      S;
       const notas = [
         ...entregas.map((x) => ({ ...x, actividad: x.tareaId })),
         ...resultados.map((x) => ({ ...x, actividad: x.pruebaId })),
@@ -172,7 +164,10 @@ export default function Periodos() {
               curso: `${u.curso ?? ""} ${u.paralelo ?? ""}`.trim(),
               especialidad: u.especialidad || "—",
               calificadas: propias.length,
-              promedio: promedio(propias, config),
+              promedio: convertirNota(
+                promediarNotas(propias, config.pesoFormativas),
+                config,
+              ),
               escala: config.escala,
               faltas: contar("F"),
               atrasos: contar("A"),
@@ -205,12 +200,15 @@ export default function Periodos() {
 
   async function iniciar(e) {
     e.preventDefault();
-    const { nombre, inicio } = datosDe(e);
-    const id = nombre.trim().replaceAll("/", "-");
+    const res = validarConZod(esquemaPeriodoInicio, datosDe(e));
+    if (!res.ok) return aviso(res.error);
+    const { nombre: id, inicio } = res.datos;
     if (cerrados.some((c) => c.periodo === id))
       return aviso("Ese periodo ya está cerrado, usa otro nombre");
     if (
-      !(await preguntar(`¿Iniciar ${id}? Notas y asistencia empezarán desde esa fecha.`))
+      !(await preguntar(
+        `¿Iniciar ${id}? Notas y asistencia empezarán desde esa fecha.`,
+      ))
     )
       return;
     intentar(async () => {
@@ -291,6 +289,7 @@ export default function Periodos() {
     <div className="w-full max-w-none! px-4 flex flex-col gap-4">
       <form
         onSubmit={cerrar}
+        noValidate
         className="border border-[#C9A86C] rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end"
       >
         {[
@@ -308,7 +307,6 @@ export default function Periodos() {
             <input
               name={name}
               type={type}
-              required
               defaultValue={valor}
               className={campo}
             />
@@ -320,21 +318,22 @@ export default function Periodos() {
         </button>
       </form>
 
-      <form onSubmit={iniciar} className="flex flex-wrap items-end gap-3">
+      <form
+        onSubmit={iniciar}
+        noValidate
+        className="flex flex-wrap items-end gap-3"
+      >
         <label className="text-sm">
           Nuevo periodo
-          <input
-            name="nombre"
-            required
-            placeholder="2027 - 2028"
-            className={campo}
-          />
+          <input name="nombre" placeholder="2027 - 2028" className={campo} />
         </label>
         <label className="text-sm">
           Empieza
-          <input name="inicio" type="date" required className={campo} />
+          <input name="inicio" type="date" className={campo} />
         </label>
-        <button className={boton}><Play size={16} /> Iniciar periodo</button>
+        <button className={boton}>
+          <Play size={16} /> Iniciar periodo
+        </button>
       </form>
 
       <h2 className="text-2xl">Histórico</h2>
@@ -385,7 +384,7 @@ export default function Periodos() {
                 {n.estudiantes.map((e) => (
                   <tr key={e.correo}>
                     {filaDe(e).map((v, i) => (
-                      <td key={i} className="p-2 border-b border-neutral-800">
+                      <td key={i} className={celda}>
                         {v}
                       </td>
                     ))}

@@ -5,12 +5,16 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import PantallaCompleta from "../ui/PantallaCompleta";
 import { RevisionProfesor, calcularNota } from "./Revision";
-import { boton, enlace, finDe, intentar } from "../ui/Comunes";
+import {
+  boton,
+  enlace,
+  finDe,
+  intentar,
+  celdaBase as celda,
+} from "../ui/Comunes";
 
 import { useEscala } from "../notas/escala";
-import { confirmar as preguntar } from "../ui/Alertas";
-
-const celda = "p-2 border-b border-neutral-800";
+import { aviso, confirmar as preguntar } from "../ui/Alertas";
 
 export default function ResultadosPrueba({
   prueba,
@@ -21,7 +25,9 @@ export default function ResultadosPrueba({
   const { convertir } = useEscala();
   const [clave, setClave] = useState(null);
   const [revisando, setRevisando] = useState(null);
-  const tieneEscritas = prueba.preguntas.some((p) => p.tipo === "texto");
+  const tieneEscritas = prueba.preguntas.some((p) =>
+    ["texto", "codigo"].includes(p.tipo),
+  );
 
   useEffect(() => {
     intentar(async () =>
@@ -58,7 +64,7 @@ export default function ResultadosPrueba({
           updateDoc(doc(db, "resultadosPruebas", r.id), { correctas: clave }),
         ),
       );
-      alert("Respuestas publicadas");
+      aviso("Respuestas publicadas", "exito");
     });
   }
 

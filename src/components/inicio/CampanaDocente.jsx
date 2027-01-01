@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { arrayUnion, doc, onSnapshot, setDoc } from "firebase/firestore";
-import { Bell, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import { intentar, useColeccion } from "../ui/Comunes";
 import { irAClase, VistaAviso } from "../clases/Avisos";
+import { PanelLateral } from "../ui/PanelLateral";
 
 export default function CampanaDocente({ irA }) {
   const { usuario } = useAuth();
@@ -64,52 +64,28 @@ export default function CampanaDocente({ irA }) {
         )}
       </button>
 
-      {panel &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 bg-black/60 flex justify-end"
-            onClick={() => setPanel(false)}
-          >
-            <aside
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm h-full bg-[#121212] border-l border-[#C9A86C] flex flex-col"
-            >
-              <header className="bg-[#0F5A3A] p-4 flex justify-between items-center">
-                <h2 className="text-xl font-bold">Avisos</h2>
+      {panel && (
+        <PanelLateral titulo="Avisos" alCerrar={() => setPanel(false)}>
+          <ul className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
+            {lista.length === 0 && (
+              <li className="text-center opacity-70 py-10">No hay avisos</li>
+            )}
+            {lista.map((a) => (
+              <li key={a.id}>
                 <button
-                  onClick={() => setPanel(false)}
-                  aria-label="Cerrar"
-                  className="cursor-pointer"
+                  onClick={() => abrir(a)}
+                  className={`w-full text-left rounded-xl p-3 border cursor-pointer ${nuevo(a) ? "bg-neutral-900 border-[#22C55E]" : "border-neutral-800 opacity-60"}`}
                 >
-                  <X />
+                  <span className="block font-bold truncate">{a.titulo}</span>
+                  <span className="block text-xs opacity-70">
+                    {a.claseId ? "De clase" : "General"} · {a.autorNombre}
+                  </span>
                 </button>
-              </header>
-              <ul className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
-                {lista.length === 0 && (
-                  <li className="text-center opacity-70 py-10">
-                    No hay avisos
-                  </li>
-                )}
-                {lista.map((a) => (
-                  <li key={a.id}>
-                    <button
-                      onClick={() => abrir(a)}
-                      className={`w-full text-left rounded-xl p-3 border cursor-pointer ${nuevo(a) ? "bg-neutral-900 border-[#22C55E]" : "border-neutral-800 opacity-60"}`}
-                    >
-                      <span className="block font-bold truncate">
-                        {a.titulo}
-                      </span>
-                      <span className="block text-xs opacity-70">
-                        {a.claseId ? "De clase" : "General"} · {a.autorNombre}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          </div>,
-          document.body,
-        )}
+              </li>
+            ))}
+          </ul>
+        </PanelLateral>
+      )}
 
       {abierto && (
         <VistaAviso aviso={abierto} alCerrar={() => setAbierto(null)} />

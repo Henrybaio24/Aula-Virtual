@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  collection,
   doc,
   getDoc,
   onSnapshot,
@@ -23,29 +22,15 @@ import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import CrearPrueba from "../pruebas/CrearPrueba";
 import { RevisionProfesor, calcularNota } from "../pruebas/Revision";
-import { boton, campo, enlace, intentar } from "../ui/Comunes";
-import { confirmar as preguntar } from "../ui/Alertas";
-import { exito } from "../ui/Alertas";
-
-const celda = "p-2 border-b border-neutral-800 text-left";
-
-function useTodo(nombre) {
-  const [lista, setLista] = useState([]);
-  useEffect(
-    () =>
-      onSnapshot(collection(db, nombre), (s) =>
-        setLista(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      ),
-    [nombre],
-  );
-  return lista;
-}
+import { boton, campo, intentar, useColeccion, celda } from "../ui/Comunes";
+import { exito, aviso, confirmar as preguntar } from "../ui/Alertas";
+import { esquemaCorreo, validarConZod } from "../../utils/validaciones";
 
 export default function PanelDiagnostico() {
   const { usuario } = useAuth();
-  const aspirantes = useTodo("aspirantes");
-  const codigos = useTodo("codigos");
-  const niveles = useTodo("niveles");
+  const aspirantes = useColeccion("aspirantes");
+  const codigos = useColeccion("codigos");
+  const niveles = useColeccion("niveles");
   const [prueba, setPrueba] = useState(undefined);
   const [clave, setClave] = useState(null);
   const [editando, setEditando] = useState(false);
@@ -92,12 +77,10 @@ export default function PanelDiagnostico() {
     );
   }, [editando]);
 
-  // Puntos automáticos; las respuestas escritas quedan para el docente
   function puntaje(a) {
     if (!prueba) return "—";
     const total =
       prueba.sobre || prueba.preguntas.reduce((s, p) => s + p.puntos, 0);
-    // La nota se guarda sobre 10 y se muestra sobre el total
     const mostrar = (n) => `${Math.round(n * total * 10) / 100}/${total}`;
 
     if (a.nota !== undefined) return mostrar(a.nota);
@@ -110,7 +93,6 @@ export default function PanelDiagnostico() {
     return mostrar(calcularNota(prueba.preguntas, puntos));
   }
 
-  // Cada asignación crea un código personal nuevo
   function asignar(a, nivelId) {
     intentar(async () => {
       const lote = writeBatch(db);
@@ -139,7 +121,24 @@ export default function PanelDiagnostico() {
     });
   }
 
-  // Abre Gmail con el mensaje listo; el docente solo presiona Enviar
+  function editarCorreo(a) {
+    const nuevo = window.prompt(
+      `Editar correo de ${a.nombre} (déjalo vacío para borrarlo):`,
+      a.correo ?? "",
+    );
+    if (nuevo === null) return;
+
+    const res = validarConZod(esquemaCorreo, nuevo);
+    if (!res.ok) return aviso(res.error);
+
+    intentar(async () => {
+      await updateDoc(doc(db, "aspirantes", a.id), {
+        correo: res.datos,
+      });
+      exito(res.datos ? "Correo actualizado" : "Correo eliminado");
+    });
+  }
+
   function enlaceCorreo(a) {
     const texto = [
       `Hola ${a.nombre}:`,
@@ -156,7 +155,7 @@ export default function PanelDiagnostico() {
     ].join("\n");
     return (
       `https://mail.google.com/mail/?authuser=${encodeURIComponent(import.meta.env.VITE_CORREO_CLUB)}&view=cm&fs=1` +
-      +`&to=${encodeURIComponent(a.correo ?? "")}` +
+      `&to=${encodeURIComponent(a.correo ?? "")}` +
       `&su=${encodeURIComponent("Tu código de ingreso al Club de Programación")}` +
       `&body=${encodeURIComponent(texto)}`
     );
@@ -222,11 +221,28 @@ export default function PanelDiagnostico() {
         </h2>
         <div className="flex flex-wrap gap-3">
           <button
-            onClick={() =>
-              aspirantes.length
-                ? alert("Ya hay respuestas: no se pueden cambiar las preguntas")
-                : setEditando(true)
-            }
+            onClick={async () => {
+              if (prueba?.abierto) {
+                return aviso(
+                  "Cierra el diagnóstico antes de editar las preguntas.",
+                );
+              }
+              const sinCalificar = aspirantes.filter(
+                (a) => a.nota === undefined,
+              ).length;
+              if (sinCalificar > 0) {
+                return aviso(
+                  `Aún faltan ${sinCalificar} diagnóstico(s) por calificar antes de editar.`,
+                );
+              }
+              if (aspirantes.length > 0) {
+                const seguir = await preguntar(
+                  "Ya hay diagnósticos calificados. Sus puntajes guardados se conservarán, pero si vuelves a presionar 'Revisar' se compararán con las preguntas nuevas. ¿Seguro que quieres editar la prueba?",
+                );
+                if (!seguir) return;
+              }
+              setEditando(true);
+            }}
             className={boton}
           >
             {prueba ? <Pencil size={16} /> : <Plus size={16} />}
@@ -287,7 +303,17 @@ export default function PanelDiagnostico() {
                 <tr key={a.id}>
                   <td className={celda}>
                     {a.nombre}
-                    <span className="block text-xs opacity-70">{a.correo}</span>
+                    <div className="flex items-center gap-1.5 text-xs opacity-70">
+                      <span>{a.correo || "Sin correo"}</span>
+                      <button
+                        type="button"
+                        onClick={() => editarCorreo(a)}
+                        title="Editar correo"
+                        className="hover:opacity-100"
+                      >
+                        <Pencil size={12} />
+                      </button>
+                    </div>
                   </td>
                   <td className={celda}>
                     {a.curso} {a.paralelo}
@@ -341,7 +367,7 @@ export default function PanelDiagnostico() {
                     ) : (
                       <>
                         {a.codigo ?? "—"}
-                        {a.codigo && (
+                        {a.codigo && a.correo && (
                           <a
                             href={enlaceCorreo(a)}
                             target="_blank"

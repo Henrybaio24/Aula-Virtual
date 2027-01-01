@@ -20,23 +20,26 @@ import {
   Layers,
   LayoutGrid,
   Plus,
-  Save,
   Upload,
   Users,
 } from "lucide-react";
 import { db } from "../config/firebase";
 import Buscador from "../components/ui/Buscador";
-import Modal from "../components/ui/Modal";
 import { useAuth } from "../contexts/AuthContext";
 import ImportarEstudiantes from "../components/admin/ImportarEstudiantes";
-import { boton } from "../components/ui/Comunes";
+import { boton, celda } from "../components/ui/Comunes";
+import { aviso, confirmar as preguntar, exito } from "../components/ui/Alertas";
 import Accion from "../components/ui/Accion";
 import Boton from "../components/ui/Boton";
-import { confirmar as preguntar } from "../components/ui/Alertas";
-import { exito } from "../components/ui/Alertas";
-
-const campo = "bg-neutral-800 p-2 rounded w-full";
-const celda = "p-2 border-b border-neutral-800 text-left";
+import { datos as mapear } from "../utils/firestore";
+import ModalRegistro from "../components/admin/ModalRegistro";
+import {
+  esquemaCorreo,
+  esquemaNivel,
+  esquemaNombreSimple,
+  esquemaUsuario,
+  validarConZod,
+} from "../utils/validaciones";
 
 const vistas = {
   usuarios: { titulo: "Usuarios", uno: "usuario", Icono: Users },
@@ -59,17 +62,7 @@ const vistas = {
 export default function AdminPanel() {
   const { usuario } = useAuth();
   const esAdmin = usuario.rol === "admin";
-  // Solo el admin puede tocar cuentas de admin, asistentes y profesores con gestión
-  const puedeEditar = (x) =>
-    x.rol !== "admin" &&
-    (esAdmin || !esUsuarios || (x.rol !== "asistente" && !x.gestor));
-  const [datos, setDatos] = useState({
-    usuarios: [],
-    niveles: [],
-    cursos: [],
-    especialidades: [],
-    paralelos: [],
-  });
+
   const [vista, setVista] = useState("usuarios");
   const [editando, setEditando] = useState(null);
   const [buscar, setBuscar] = useState("");
@@ -81,12 +74,23 @@ export default function AdminPanel() {
   const { uno, campo: campoUsuario } = vistas[vista];
   const actual = editando === "nuevo" ? null : editando;
 
+  const puedeEditar = (x) =>
+    x.rol !== "admin" &&
+    (esAdmin || !esUsuarios || (x.rol !== "asistente" && !x.gestor));
+  const [datos, setDatos] = useState({
+    usuarios: [],
+    niveles: [],
+    cursos: [],
+    especialidades: [],
+    paralelos: [],
+  });
+
   useEffect(() => {
     const bajas = Object.keys(vistas).map((nombre) =>
       onSnapshot(collection(db, nombre), (s) =>
         setDatos((d) => ({
           ...d,
-          [nombre]: s.docs.map((x) => ({ id: x.id, ...x.data() })),
+          [nombre]: mapear(s),
         })),
       ),
     );
@@ -113,10 +117,31 @@ export default function AdminPanel() {
 
   async function guardar(e) {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.target));
-    d.nombre = d.nombre.trim();
+    const crudo = Object.fromEntries(new FormData(e.target));
+
+    const esquema = esUsuarios
+      ? esquemaUsuario
+      : esNiveles
+        ? esquemaNivel
+        : esquemaNombreSimple;
+
+    const res = validarConZod(esquema, crudo);
+    if (!res.ok) return aviso(res.error);
+
+    const d = { ...res.datos };
+
+    if (esUsuarios && !actual) {
+      const resCorreo = validarConZod(
+        esquemaCorreo.refine((v) => v.length > 0, "El correo es obligatorio."),
+        crudo.correo ?? "",
+      );
+      if (!resCorreo.ok) return aviso(resCorreo.error);
+      d.correo = resCorreo.datos;
+    }
+
     if (esUsuarios && esAdmin)
-      d.gestor = d.rol === "profesor" && d.gestor === "on";
+      d.gestor = d.rol === "profesor" && crudo.gestor === "on";
+
     const repetido =
       !esUsuarios &&
       datos[vista].some(
@@ -124,13 +149,12 @@ export default function AdminPanel() {
           x.id !== actual?.id &&
           x.nombre.toLowerCase() === d.nombre.toLowerCase(),
       );
-    if (repetido) return alert("Ese nombre ya existe");
+    if (repetido) return aviso("Ese nombre ya existe");
 
     try {
       if (actual) {
         const lote = writeBatch(db);
         lote.update(doc(db, vista, actual.id), d);
-        // Si cambia el nombre de un curso, especialidad o paralelo, se actualizan sus usuarios
         if (campoUsuario && d.nombre !== actual.nombre) {
           datos.usuarios
             .filter((u) => u[campoUsuario] === actual.nombre)
@@ -142,13 +166,11 @@ export default function AdminPanel() {
         }
         await lote.commit();
       } else if (esUsuarios) {
-        const correo = d.correo.trim().toLowerCase();
-        const ref = doc(db, "usuarios", correo);
+        const ref = doc(db, "usuarios", d.correo);
         if ((await getDoc(ref)).exists())
-          return alert("Ese correo ya está registrado");
+          return aviso("Ese correo ya está registrado");
         await setDoc(ref, {
           ...d,
-          correo,
           activo: true,
           fechaRegistro: serverTimestamp(),
         });
@@ -161,7 +183,7 @@ export default function AdminPanel() {
       exito("Guardado correctamente");
       setEditando(null);
     } catch (error) {
-      alert("No se pudo guardar: " + error.message);
+      aviso("No se pudo guardar: " + error.message);
     }
   }
 
@@ -175,7 +197,7 @@ export default function AdminPanel() {
           !clases.empty ||
           datos.usuarios.some((u) => u.nivelId === actual.id)
         )
-          return alert(
+          return aviso(
             "Este nivel tiene usuarios o clases. Cámbialos o elimínalos primero.",
           );
       }
@@ -183,7 +205,7 @@ export default function AdminPanel() {
         campoUsuario &&
         datos.usuarios.some((u) => u[campoUsuario] === actual.nombre)
       )
-        return alert(
+        return aviso(
           "Hay estudiantes usando este registro. Cámbialos primero.",
         );
       if (
@@ -194,7 +216,7 @@ export default function AdminPanel() {
       exito("Eliminado correctamente");
       setEditando(null);
     } catch (error) {
-      alert("No se pudo eliminar: " + error.message);
+      aviso("No se pudo eliminar: " + error.message);
     }
   }
 
@@ -206,26 +228,9 @@ export default function AdminPanel() {
       exito("Estado de la cuenta actualizado");
       setEditando(null);
     } catch (error) {
-      alert("No se pudo cambiar: " + error.message);
+      aviso("No se pudo cambiar: " + error.message);
     }
   }
-
-  // Lista desplegable con lo creado en cada pestaña
-  const lista = (name, coleccion, texto, obligatorio = true) => (
-    <select
-      name={name}
-      required={obligatorio}
-      defaultValue={actual?.[name] ?? ""}
-      className={campo}
-    >
-      <option value="">{texto}</option>
-      {ordenar(datos[coleccion]).map((x) => (
-        <option key={x.id} value={name === "nivelId" ? x.id : x.nombre}>
-          {x.nombre}
-        </option>
-      ))}
-    </select>
-  );
 
   const filas = ordenar(
     datos[vista].filter((x) =>
@@ -353,98 +358,21 @@ export default function AdminPanel() {
         />
       )}
       {editando && (
-        <Modal
-          titulo={`${actual ? "Editar" : "Agregar"} ${uno}`}
+        <ModalRegistro
+          actual={actual}
+          uno={uno}
+          esUsuarios={esUsuarios}
+          esNiveles={esNiveles}
+          esAdmin={esAdmin}
+          rol={rol}
+          setRol={setRol}
+          datos={datos}
+          ordenar={ordenar}
+          alGuardar={guardar}
+          alEliminar={eliminar}
+          alCambiarEstado={cambiarEstado}
           alCerrar={() => setEditando(null)}
-        >
-          <form onSubmit={guardar} className="flex flex-col gap-3">
-            <input
-              name="nombre"
-              placeholder="Nombre"
-              required
-              autoFocus
-              defaultValue={actual?.nombre}
-              className={campo}
-            />
-            {esNiveles && (
-              <textarea
-                name="descripcion"
-                rows="5"
-                placeholder="Descripción"
-                defaultValue={actual?.descripcion}
-                className={campo}
-              />
-            )}
-            {esUsuarios && (
-              <>
-                {actual ? (
-                  <p className="text-sm opacity-70">{actual.correo}</p>
-                ) : (
-                  <input
-                    name="correo"
-                    type="email"
-                    placeholder="Correo de Google"
-                    required
-                    className={campo}
-                  />
-                )}
-                <select
-                  name="rol"
-                  value={rol}
-                  onChange={(e) => setRol(e.target.value)}
-                  className={campo}
-                >
-                  <option value="estudiante">Estudiante</option>
-                  <option value="profesor">Profesor</option>
-                  {esAdmin && (
-                    <option value="asistente">Asistente (solo gestión)</option>
-                  )}
-                </select>
-                {rol !== "asistente" &&
-                  lista("nivelId", "niveles", "Elige un nivel")}
-                {esAdmin && rol === "profesor" && (
-                  <label className="flex gap-2 items-center">
-                    <input
-                      type="checkbox"
-                      name="gestor"
-                      defaultChecked={actual?.gestor}
-                    />
-                    Permitir administrar (menú Gestión)
-                  </label>
-                )}
-                {rol === "estudiante" && (
-                  <>
-                    {lista("curso", "cursos", "Elige un curso")}
-                    {lista("paralelo", "paralelos", "Elige un paralelo")}
-                    {lista(
-                      "especialidad",
-                      "especialidades",
-                      "Especialidad (si aplica)",
-                      false,
-                    )}
-                  </>
-                )}
-              </>
-            )}
-            <button type="submit" className={boton}>
-              <Save size={16} /> {actual ? "Guardar cambios" : "Guardar"}
-            </button>
-            {actual && (
-              <div className="flex justify-between border-t border-neutral-800 pt-3">
-                {esUsuarios && (
-                  <Accion tipo="estado" onClick={cambiarEstado}>
-                    {actual.activo ? "Desactivar cuenta" : "Activar cuenta"}
-                  </Accion>
-                )}
-                {!esUsuarios && (
-                  <Accion tipo="eliminar" onClick={eliminar} className="ml-auto">
-                    Eliminar
-                  </Accion>
-                )}
-              </div>
-            )}
-          </form>
-        </Modal>
+        />
       )}
     </div>
   );

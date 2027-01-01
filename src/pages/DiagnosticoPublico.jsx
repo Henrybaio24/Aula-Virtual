@@ -1,4 +1,4 @@
-import { Send, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   addDoc,
@@ -10,12 +10,15 @@ import {
 } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { boton, campo, datosDe } from "../components/ui/Comunes";
-import { extras, ResponderExtra } from "../components/pruebas/tiposExtra";
-import { confirmar as preguntar } from "../components/ui/Alertas";
 import { exito } from "../components/ui/Alertas";
 import Cuestionario from "../components/pruebas/Cuestionario";
 
-const CLAVE = "diagnostico"; // avance guardado en este equipo
+import {
+  esquemaDiagnosticoInicial,
+  validarConZod,
+} from "../utils/validaciones";
+
+const CLAVE = "diagnostico";
 const leer = () => {
   try {
     return JSON.parse(localStorage.getItem(CLAVE));
@@ -75,7 +78,7 @@ export default function DiagnosticoPublico() {
         }),
         fecha: serverTimestamp(),
       });
-exito("Enviado correctamente");
+      exito("Enviado correctamente");
       localStorage.removeItem(CLAVE);
       setAvance(null);
       setTerminado(true);
@@ -91,11 +94,13 @@ exito("Enviado correctamente");
 
   function comenzar(e) {
     e.preventDefault();
-    const d = datosDe(e);
-    d.nombre = d.nombre.trim();
+    const res = validarConZod(esquemaDiagnosticoInicial, datosDe(e));
+    if (!res.ok) return setError(res.error);
+
+    setError("");
     enviando.current = false;
     setTerminado(false);
-    setAvance({ datos: d, inicio: Date.now(), respuestas: [] });
+    setAvance({ datos: res.datos, inicio: Date.now(), respuestas: [] });
   }
 
   const responder = (i, valor) =>
@@ -121,7 +126,11 @@ exito("Enviado correctamente");
   if (!avance)
     return (
       <main className="min-h-dvh flex items-center justify-center p-4">
-        <form onSubmit={comenzar} className={`${caja} w-full max-w-md`}>
+        <form
+          onSubmit={comenzar}
+          noValidate
+          className={`${caja} w-full max-w-md`}
+        >
           <h1 className="text-2xl font-bold text-center">{prueba.titulo}</h1>
           <p className="text-center text-sm opacity-70">
             {prueba.preguntas.length} preguntas · {prueba.minutos} minutos
@@ -136,7 +145,6 @@ exito("Enviado correctamente");
           <input
             name="correo"
             type="email"
-            required
             maxLength={100}
             placeholder="Tu correo de Gmail (ahí llegará tu código)"
             className={campo}
@@ -152,7 +160,14 @@ exito("Enviado correctamente");
               ))}
             </select>
           ))}
-          <button className={boton}><Play size={16} /> Comenzar</button>
+          {error && (
+            <p role="alert" className="text-red-400 text-sm text-center">
+              {error}
+            </p>
+          )}
+          <button className={boton}>
+            <Play size={16} /> Comenzar
+          </button>
         </form>
       </main>
     );

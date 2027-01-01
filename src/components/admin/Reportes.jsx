@@ -7,8 +7,9 @@ import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import { boton, campo, fechaLocal } from "../ui/Comunes";
 import { cargarLogo, descargarExcel } from "../notas/reportes";
+import { datos } from "../../utils/firestore";
+import { formatearFecha } from "../../utils/fechas";
 
-// Primero básica (8vo, 9no, 10mo) y después bachillerato (1ro, 2do, 3ro)
 const peso = (curso = "") =>
   (/bach|bgu/i.test(curso) ? 100 : 0) + (parseInt(curso, 10) || 0);
 const ordenar = (a, b) =>
@@ -50,12 +51,9 @@ function encabezado(doc, logo, titulo, periodo, detalle) {
     .setFont("helvetica", "normal")
     .setFontSize(9)
     .text(`Periodo lectivo: ${periodo}`, 18, 59)
-    .text(
-      `Fecha de emisión: ${new Date().toLocaleDateString("es-EC")}`,
-      ancho - 18,
-      59,
-      { align: "right" },
-    );
+    .text(`Fecha de emisión: ${formatearFecha(new Date())}`, ancho - 18, 59, {
+      align: "right",
+    });
   if (detalle) doc.text(detalle, 14, 68);
 }
 
@@ -72,7 +70,7 @@ export default function Reportes() {
   });
   const [periodo, setPeriodo] = useState("2026 - 2027");
   const [mesRep, setMesRep] = useState(fechaLocal(new Date()).slice(0, 7));
-  const nombreMes = new Date(`${mesRep}-01T00:00`).toLocaleDateString("es-EC", {
+  const nombreMes = formatearFecha(`${mesRep}-01T00:00`, {
     month: "long",
     year: "numeric",
   });
@@ -87,9 +85,7 @@ export default function Reportes() {
 
   useEffect(() => {
     const leer = (nombre, guardar) =>
-      onSnapshot(collection(db, nombre), (s) =>
-        guardar(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      );
+      onSnapshot(collection(db, nombre), (s) => guardar(datos(s)));
     const a = leer("usuarios", setUsuarios);
     const b = leer("niveles", setNiveles);
     const c = leer("asistencias", setAsistencias);
@@ -180,7 +176,6 @@ export default function Reportes() {
     const cuerpo = [];
     lista.forEach((u, i) => {
       if (esEstudiante && (i === 0 || grupoDe(u) !== grupoDe(lista[i - 1]))) {
-        const total = lista.filter((x) => grupoDe(x) === grupoDe(u)).length;
         cuerpo.push([
           {
             content: `${grupoDe(u)}`,

@@ -1,11 +1,8 @@
-import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import PantallaCompleta from "../ui/PantallaCompleta";
-import { boton, campo, finDe, intentar } from "../ui/Comunes";
-import { extras, ResponderExtra } from "./tiposExtra";
-import { confirmar as preguntar } from "../ui/Alertas";
+import { finDe, intentar } from "../ui/Comunes";
 import { exito } from "../ui/Alertas";
 import Cuestionario from "./Cuestionario";
 import { useEscala } from "../notas/escala";
@@ -64,7 +61,7 @@ export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
           ),
           estado: "pendiente_revision",
         });
-exito("Enviado correctamente");
+        exito("Enviado correctamente");
       } catch (error) {
         enviado.current = false; // permite volver a intentar
         throw error;
@@ -77,18 +74,6 @@ exito("Enviado correctamente");
   useEffect(() => {
     if (resta === 0) enviar();
   }, [resta, enLinea]);
-
-  async function confirmar() {
-    const faltan = prueba.preguntas.length - listas;
-    if (
-      (await preguntar(
-        faltan
-          ? `Te faltan ${faltan} preguntas. ¿Enviar de todos modos?`
-          : "¿Enviar la prueba?",
-      ))
-    )
-      enviar();
-  }
 
   const responder = (i, valor) => {
     if (resta > 0)

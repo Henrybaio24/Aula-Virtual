@@ -5,8 +5,21 @@ const estilo = {
   color: "#F7E9CC",
   confirmButtonColor: "#0F5A3A",
   cancelButtonColor: "#404040",
+  width: "24rem",
+  backdrop: "rgba(0,0,0,0.75)",
 };
-const marco = { popup: "border! border-[#C9A86C]/60! rounded-2xl!" };
+
+const marco = {
+  popup: "border! border-[#C9A86C]/40! rounded-3xl! shadow-2xl! p-6!",
+  icon: "scale-75! my-2!",
+  title: "text-xl! font-bold! p-0! mt-2!",
+  htmlContainer: "text-sm! opacity-80! mt-2! mx-0!",
+  actions: "w-full! gap-3! mt-5! *:flex-1 *:m-0!",
+  confirmButton: "rounded-xl! py-2.5! text-sm! font-semibold!",
+  cancelButton: "rounded-xl! py-2.5! text-sm! font-semibold!",
+};
+
+const marcoToast = { popup: "border! border-[#C9A86C]/60! rounded-2xl!" };
 
 const svg = (trazo) =>
   `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${trazo}"/></svg>`;
@@ -43,6 +56,8 @@ export const exito = (texto) => {
   return Swal.fire({
     ...estilo,
     toast: true,
+    backdrop: false,
+    width: "22rem",
     position: "top-end",
     icon: "success",
     iconHtml: svg(icono),
@@ -51,7 +66,7 @@ export const exito = (texto) => {
     showConfirmButton: false,
     timer: 2500,
     timerProgressBar: true,
-    customClass: marco,
+    customClass: marcoToast,
   });
 };
 

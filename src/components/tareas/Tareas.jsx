@@ -19,7 +19,6 @@ import {
   Tarjeta,
   campo,
   datosDe,
-  enlace,
   fechaLocal,
   intentar,
   useColeccion,
@@ -29,6 +28,7 @@ import { aviso } from "../ui/Alertas";
 import SelectorGrupos from "../grupos/SelectorGrupos";
 import { confirmar as preguntar } from "../ui/Alertas";
 import { exito } from "../ui/Alertas";
+import { esquemaTarea, validarConZod } from "../../utils/validaciones";
 
 export default function Tareas({ claseId }) {
   const { usuario } = useAuth();
@@ -49,13 +49,16 @@ export default function Tareas({ claseId }) {
     .filter((t) => t.claseId === claseId)
     .sort((a, b) => a.fechaLimite - b.fechaLimite);
   const deTarea = (t) => entregas.filter((x) => x.tareaId === t.id);
+
   function guardar(e) {
     e.preventDefault();
-    const d = datosDe(e);
-    d.fechaLimite = new Date(d.fechaLimite);
+    const res = validarConZod(esquemaTarea, datosDe(e));
+    if (!res.ok) return aviso(res.error);
+
     const { sinGrupo, datos } = seleccion.current;
     if (sinGrupo) return aviso("Todos deben tener grupo o trabajar solos");
-    Object.assign(d, datos);
+
+    const d = { ...res.datos, ...datos };
     intentar(async () => {
       if (modal.item) await updateDoc(doc(db, "tareas", modal.item.id), d);
       else
@@ -66,7 +69,7 @@ export default function Tareas({ claseId }) {
           profesorId: usuario.correo,
           creada: serverTimestamp(),
         });
-exito("Guardado correctamente");
+      exito("Guardado correctamente");
       cerrar();
     });
   }
@@ -76,10 +79,13 @@ exito("Guardado correctamente");
       return aviso(
         "No se puede eliminar: esta tarea ya tiene entregas o notas registradas",
       );
-    if (!(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))) return;
+    if (
+      !(await preguntar(`¿Eliminar "${modal.item.titulo}"?`, { peligro: true }))
+    )
+      return;
     intentar(async () => {
       await deleteDoc(doc(db, "tareas", modal.item.id));
-exito("Eliminado correctamente");
+      exito("Eliminado correctamente");
       cerrar();
     });
   }
@@ -138,11 +144,10 @@ exito("Eliminado correctamente");
           alCerrar={cerrar}
           ancho="max-w-4xl"
         >
-          <form onSubmit={guardar} className="flex flex-col gap-3">
+          <form onSubmit={guardar} noValidate className="flex flex-col gap-3">
             <input
               name="titulo"
               placeholder="Título"
-              required
               defaultValue={modal.item?.titulo}
               className={campo}
             />
@@ -150,7 +155,6 @@ exito("Eliminado correctamente");
               name="descripcion"
               rows="6"
               placeholder="Instrucciones"
-              required
               defaultValue={modal.item?.descripcion}
               className={campo}
             />
@@ -159,7 +163,6 @@ exito("Eliminado correctamente");
               <input
                 name="fechaLimite"
                 type="datetime-local"
-                required
                 className={campo}
                 defaultValue={
                   modal.item && fechaLocal(modal.item.fechaLimite.toDate())

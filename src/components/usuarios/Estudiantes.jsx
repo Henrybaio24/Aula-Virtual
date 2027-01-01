@@ -3,8 +3,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import Buscador from "../ui/Buscador";
-
-const celda = "p-2 border-b border-neutral-800";
+import { celdaBase as celda } from "../ui/Comunes";
 
 export default function Estudiantes() {
   const { usuario } = useAuth();

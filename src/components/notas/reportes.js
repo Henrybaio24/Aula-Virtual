@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatearFecha } from "../../utils/fechas";
 
 // Convierte el logo de la carpeta public para poder ponerlo en el PDF
 export const cargarLogo = () => new Promise((listo) => {
@@ -33,7 +34,7 @@ export async function descargarPDF({ nivel, curso, profesores, escala, actividad
         .text("UNIDAD EDUCATIVA FISCAL BENITO JUÁREZ", ancho / 2, 16, { align: "center" });
     pdf.setFontSize(11).text("CLUB DE PROGRAMACIÓN — CUADRO DE CALIFICACIONES", ancho / 2, 23, { align: "center" });
     pdf.setFont("helvetica", "normal").setFontSize(9).text(
-        `Nivel: ${nivel}     ${curso ? `Grupo: ${curso}     ` : ""}Calificación sobre ${escala}     Fecha: ${new Date().toLocaleDateString("es-EC")}`,
+        `Nivel: ${nivel}     ${curso ? `Grupo: ${curso}     ` : ""}Calificación sobre ${escala}     Fecha: ${formatearFecha(new Date())}`,
         ancho / 2, 30, { align: "center" });
 
     const muchas = actividades.length > 12; // letra y columnas más compactas

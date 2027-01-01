@@ -11,7 +11,6 @@ import {
   FileCheck,
   Megaphone,
   PlayCircle,
-  X,
 } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
@@ -20,6 +19,7 @@ import DetalleTarea, { fecha } from "../tareas/DetalleTarea";
 import Pruebas from "../pruebas/Pruebas";
 import { useEscala } from "../notas/escala";
 import { irAClase, VistaAviso } from "../clases/Avisos";
+import { PanelLateral } from "../ui/PanelLateral";
 
 const DIA = 24 * 60 * 60 * 1000;
 const reciente = (p) => !p.fecha || Date.now() - p.fecha.toDate() < 30 * DIA;
@@ -236,88 +236,66 @@ export default function Notificaciones({ irA }) {
         )}
       </button>
 
-      {panel &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 bg-black/60 flex justify-end"
-            onClick={() => setPanel(false)}
-          >
-            <aside
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm h-full bg-[#121212] border-l border-[#C9A86C] flex flex-col"
+      {panel && (
+        <PanelLateral
+          titulo="Notificaciones"
+          subtitulo={
+            sinLeer.length ? `${sinLeer.length} sin leer` : "Todo al día"
+          }
+          alCerrar={() => setPanel(false)}
+        >
+          {sinLeer.length > 0 && (
+            <button
+              onClick={() => marcar(sinLeer.map((n) => n.id))}
+              className="flex items-center justify-end gap-2 px-4 py-3 text-sm text-[#00B8FF] border-b border-neutral-800 cursor-pointer"
             >
-              <header className="bg-[#0F5A3A] p-4 flex justify-between items-center">
-                <div>
-                  <h2 className="text-xl font-bold">Notificaciones</h2>
-                  <p className="text-sm">
-                    {sinLeer.length
-                      ? `${sinLeer.length} sin leer`
-                      : "Todo al día"}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setPanel(false)}
-                  aria-label="Cerrar"
-                  className="cursor-pointer"
-                >
-                  <X />
-                </button>
-              </header>
+              <CheckCheck size={16} /> Marcar todas como leídas
+            </button>
+          )}
 
-              {sinLeer.length > 0 && (
-                <button
-                  onClick={() => marcar(sinLeer.map((n) => n.id))}
-                  className="flex items-center justify-end gap-2 px-4 py-3 text-sm text-[#00B8FF] border-b border-neutral-800 cursor-pointer"
-                >
-                  <CheckCheck size={16} /> Marcar todas como leídas
-                </button>
-              )}
-
-              <ul className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
-                {ordenada.length === 0 && (
-                  <li className="text-center opacity-70 py-10">
-                    No tienes notificaciones
-                  </li>
-                )}
-                {ordenada.map((n) => {
-                  const nueva = sinLeer.includes(n);
-                  return (
-                    <li key={n.id}>
-                      <button
-                        onClick={() => abrir(n)}
-                        className={`w-full flex gap-3 items-start text-left rounded-xl p-3 border cursor-pointer hover:border-[#00B8FF] ${nueva ? "bg-neutral-900 border-[#22C55E]" : "border-neutral-800 opacity-60"}`}
-                      >
-                        <span
-                          className={`rounded-full p-2 ${colores[n.titulo] ?? "bg-[#0F5A3A]"}`}
-                        >
-                          <n.Icono size={18} />
-                        </span>
-                        <span className="flex-1 min-w-0">
-                          <span className="block text-xs text-[#C9A86C]">
-                            {n.titulo}
-                          </span>
-                          <span className="block font-bold truncate">
-                            {n.texto}
-                          </span>
-                          <span className="block text-xs opacity-70">
-                            {n.detalle}
-                          </span>
-                        </span>
-                        {nueva && (
-                          <span
-                            aria-label="Sin leer"
-                            className="size-2.5 mt-1 rounded-full bg-[#22C55E]"
-                          />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </aside>
-          </div>,
-          document.body,
-        )}
+          <ul className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
+            {ordenada.length === 0 && (
+              <li className="text-center opacity-70 py-10">
+                No tienes notificaciones
+              </li>
+            )}
+            {ordenada.map((n) => {
+              const nueva = sinLeer.includes(n);
+              return (
+                <li key={n.id}>
+                  <button
+                    onClick={() => abrir(n)}
+                    className={`w-full flex gap-3 items-start text-left rounded-xl p-3 border cursor-pointer hover:border-[#00B8FF] ${nueva ? "bg-neutral-900 border-[#22C55E]" : "border-neutral-800 opacity-60"}`}
+                  >
+                    <span
+                      className={`rounded-full p-2 ${colores[n.titulo] ?? "bg-[#0F5A3A]"}`}
+                    >
+                      <n.Icono size={18} />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-xs text-[#C9A86C]">
+                        {n.titulo}
+                      </span>
+                      <span className="block font-bold truncate">
+                        {n.texto}
+                      </span>
+                      <span className="block text-xs opacity-70">
+                        {n.detalle}
+                      </span>
+                    </span>
+                    {nueva && (
+                      <span
+                        aria-label="Sin leer"
+                        className="size-2.5 mt-1 rounded-full bg-[#22C55E]"
+                      />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </PanelLateral>
+      )}
 
       {abierta?.tipo === "publicacion" && (
         <VistaAviso aviso={abierta.publicacion} alCerrar={cerrar} />

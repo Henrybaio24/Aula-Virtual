@@ -14,6 +14,10 @@ import { estilos } from "../ui/Boton";
 import { aviso, confirmar, exito } from "../ui/Alertas";
 import { entregarTarea, quitarEntrega, Companeros } from "../grupos/Grupal";
 import { useEscala } from "../notas/escala";
+import {
+  esquemaEnlaceObligatorio,
+  validarConZod,
+} from "../../utils/validaciones";
 
 export default function MiEntrega({ tarea, mia, vencida }) {
   const { usuario } = useAuth();
@@ -28,11 +32,11 @@ export default function MiEntrega({ tarea, mia, vencida }) {
 
   function enviar(e) {
     e.preventDefault();
-    const { url } = datosDe(e);
-    if (!url.startsWith("https://"))
-      return aviso("El enlace debe empezar con https://", "error");
+    const res = validarConZod(esquemaEnlaceObligatorio, datosDe(e).url ?? "");
+    if (!res.ok) return aviso(res.error, "error");
+
     intentar(async () => {
-      await entregarTarea(tarea, usuario, url);
+      await entregarTarea(tarea, usuario, res.datos);
       setEditando(false);
       exito("Tarea entregada correctamente");
     });
@@ -89,12 +93,11 @@ export default function MiEntrega({ tarea, mia, vencida }) {
       )}
 
       {abierta && (
-        <form onSubmit={enviar} className="flex flex-col gap-2">
+        <form onSubmit={enviar} noValidate className="flex flex-col gap-2">
           <input
             key={`${mia?.enlace}-${editando}`}
             name="url"
             type="url"
-            required
             readOnly={bloqueado}
             defaultValue={mia?.enlace ?? ""}
             placeholder="Pega el enlace de Drive o GitHub"

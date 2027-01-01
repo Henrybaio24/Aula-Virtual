@@ -9,11 +9,9 @@ import Accion from "../ui/Accion";
 import { useEscala } from "./escala";
 
 import { descargarPDF, descargarExcel } from "./reportes";
-import { usePeriodo, boton } from "../ui/Comunes";
+import { usePeriodo, boton, celdaBase as celda } from "../ui/Comunes";
+import { formatearFecha } from "../../utils/fechas";
 
-const celda = "p-2 border-b border-neutral-800";
-
-// Junta las notas de tareas y pruebas
 function useNotas(filtro, valor) {
   const { usuario } = useAuth();
   const tareas = useColeccion("tareas", "nivelId", usuario.nivelId);
@@ -42,7 +40,6 @@ function useNotas(filtro, valor) {
           tipo,
           categoria: a.categoria ?? "Formativa",
           nota: x.nota,
-          // Revisa que estos nombres sean los de tu base de datos
           modalidad:
             a.modalidad ??
             (a.grupal === true
@@ -89,7 +86,7 @@ function Tabla({ columnas, children, alto = "max-h-[60vh]" }) {
 
 function Detalle({ notas, alto }) {
   const { convertir } = useEscala();
-  const ver = (f) => f?.toLocaleDateString("es-EC") ?? "—";
+  const ver = (f) => formatearFecha(f) || "—";
   if (!notas.length) return <p className="opacity-70">Todavía no hay notas.</p>;
   return (
     <Tabla
@@ -184,7 +181,7 @@ function NotasDocente() {
         clase: a.clase,
         titulo: a.titulo,
         tipo: `${a.tipo} ${a.categoria}`,
-        fecha: a.fecha?.toLocaleDateString("es-EC") ?? "—",
+        fecha: formatearFecha(a.fecha) || "—",
       })),
       estudiantes: filas.map((u) => ({
         nombre: u.nombre,
@@ -216,7 +213,7 @@ function NotasDocente() {
           u.nombre,
           cursoDe(u),
           u.especialidad,
-          n.fecha?.toLocaleDateString("es-EC"),
+          formatearFecha(n.fecha),
           n.clase,
           n.titulo,
           n.tipo,

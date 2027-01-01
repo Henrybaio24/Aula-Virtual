@@ -4,6 +4,9 @@ import { useState } from "react";
 import ReactQuill from "react-quill-new";
 import DOMPurify from "dompurify";
 import "react-quill-new/dist/quill.snow.css";
+import { aviso } from "../ui/Alertas";
+import { campo } from "../ui/Comunes";
+import { esquemaSeccion, validarConZod } from "../../utils/validaciones";
 
 // Estilos del editor en modo oscuro (Tailwind)
 const estiloEditor = [
@@ -66,27 +69,25 @@ export function FormularioSeccion({ bloque = {}, alGuardar, alCancelar }) {
   const [titulo, setTitulo] = useState(bloque.titulo ?? "");
   const [texto, setTexto] = useState(() => aHtml(bloque));
   const [enlace, setEnlace] = useState(bloque.enlace ?? "");
-  const campo = "bg-neutral-800 p-2 rounded w-full";
 
   function enviar(e) {
     e.preventDefault();
-    if (!texto.replace(/<[^>]*>|&nbsp;/g, "").trim())
-      return alert("Escribe el contenido de la sección");
-    if (enlace && !enlace.startsWith("https://"))
-      return alert("El enlace debe empezar con https://");
-    alGuardar({ titulo, texto, enlace, formato: "html" });
+    const res = validarConZod(esquemaSeccion, { titulo, texto, enlace });
+    if (!res.ok) return aviso(res.error);
+
+    alGuardar({ ...res.datos, formato: "html" });
   }
 
   return (
     <form
       onSubmit={enviar}
+      noValidate
       className="flex flex-col gap-2 border border-[#00B8FF] rounded-xl p-4"
     >
       <input
         value={titulo}
         onChange={(e) => setTitulo(e.target.value)}
         placeholder="Título (ej: Mi presentación)"
-        required
         className={campo}
       />
       <div className={estiloEditor}>
@@ -110,7 +111,11 @@ export function FormularioSeccion({ bloque = {}, alGuardar, alCancelar }) {
           <Save size={16} />
           Guardar
         </button>
-        <button type="button" onClick={alCancelar} className={estilos({ color: "caqui", tamano: "chico" })}>
+        <button
+          type="button"
+          onClick={alCancelar}
+          className={estilos({ color: "caqui", tamano: "chico" })}
+        >
           <X size={14} />
           Cancelar
         </button>

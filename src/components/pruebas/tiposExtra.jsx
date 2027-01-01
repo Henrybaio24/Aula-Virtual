@@ -7,6 +7,7 @@ export const extras = {
   numerica: "Respuesta numérica",
   emparejar: "Emparejar",
   ordenar: "Ordenar",
+  codigo: "Código",
 };
 
 const SEP = " | ";
@@ -20,7 +21,7 @@ export function iniciar(tipo) {
   const opciones =
     tipo === "vf"
       ? ["Verdadero", "Falso"]
-      : ["texto", "numerica"].includes(tipo)
+      : ["texto", "numerica", "codigo"].includes(tipo)
         ? []
         : ["", ""];
   return {
@@ -40,6 +41,7 @@ export function cargar(p, clave) {
       correctas: p.opciones.flatMap((o, i) => (partes.includes(o) ? [i] : [])),
     };
   if (p.tipo === "numerica") return { valor: clave };
+  if (p.tipo === "codigo") return { valor: p.codigo ?? "" };
   if (p.tipo === "emparejar") return { parejas: partes };
   if (p.tipo === "ordenar") return { opciones: partes };
   return { correcta: p.tipo === "texto" ? null : p.opciones.indexOf(clave) };
@@ -70,6 +72,11 @@ export function exportar(p) {
     };
   if (p.tipo === "numerica")
     return { datos: { opciones }, clave: String(Number(p.valor)) };
+  if (p.tipo === "codigo")
+    return {
+      datos: { opciones, ...(p.valor?.trim() && { codigo: p.valor }) },
+      clave: "",
+    };
   if (p.tipo === "emparejar") {
     const parejas = limpiar(p.parejas);
     return {
@@ -99,6 +106,24 @@ export function EditorRespuesta({ p, cambiar }) {
         placeholder="Respuesta correcta"
         className={campo}
       />
+    );
+
+  if (p.tipo === "codigo")
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm opacity-70">
+          El estudiante verá un editor de código para escribir o pegar su
+          respuesta (y tú la calificarás).
+        </p>
+        <textarea
+          value={p.valor}
+          onChange={(e) => cambiar(p.id, { valor: e.target.value })}
+          rows="4"
+          spellCheck={false}
+          placeholder="Código de ejemplo o guía (opcional, el estudiante podrá copiarlo)"
+          className={`${campo} font-mono text-xs bg-black/50`}
+        />
+      </div>
     );
 
   const poner = (lista, i, v) => lista.map((x, j) => (j === i ? v : x));
@@ -154,9 +179,12 @@ export function EditorRespuesta({ p, cambiar }) {
             />
           )}
           {p.opciones.length > 2 && (
-            <button type="button" onClick={() => quitar(i)} className={estilos({ color: "rojo", tamano: "chico" })}>
+            <button
+              type="button"
+              onClick={() => quitar(i)}
+              className={estilos({ color: "rojo", tamano: "chico" })}
+            >
               <X size={14} />
-              
             </button>
           )}
         </div>
@@ -182,6 +210,35 @@ export function ResponderExtra({ p, valor, alCambiar }) {
   const elegidas = valor ? valor.split(SEP) : [];
   const caja = "text-left rounded-xl border p-3 cursor-pointer";
 
+  if (p.tipo === "codigo") {
+    const copiar = () => navigator.clipboard?.writeText(p.codigo);
+    return (
+      <div className="flex flex-col gap-3">
+        {p.codigo && (
+          <div className="relative rounded-xl border border-neutral-700 bg-black/60 p-3">
+            <button
+              type="button"
+              onClick={copiar}
+              className={`${estilos({ color: "caqui", tamano: "chico" })} absolute top-2 right-2`}
+            >
+              Copiar
+            </button>
+            <pre className="overflow-x-auto pr-20 font-mono text-xs text-emerald-300">
+              <code>{p.codigo}</code>
+            </pre>
+          </div>
+        )}
+        <textarea
+          value={valor}
+          onChange={(e) => alCambiar(e.target.value)}
+          rows="6"
+          spellCheck={false}
+          placeholder="Escribe o pega tu código aquí..."
+          className={`${campo} font-mono text-xs bg-black/50`}
+        />
+      </div>
+    );
+  }
   if (p.tipo === "numerica")
     return (
       <input

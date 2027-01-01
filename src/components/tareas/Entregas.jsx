@@ -15,12 +15,12 @@ import Buscador from "../ui/Buscador";
 import Modal from "../ui/Modal";
 
 import { useEscala } from "../notas/escala";
-import { aviso } from "../ui/Alertas";
+import { aviso, exito } from "../ui/Alertas";
 import { Modalidad } from "../grupos/Grupal";
-import { exito } from "../ui/Alertas";
+import { datos as mapear } from "../../utils/firestore";
+import { celdaBase as celda } from "../ui/Comunes";
 
 const campo = "bg-neutral-800 p-2 rounded w-full";
-const celda = "p-2 border-b border-neutral-800";
 
 export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
   const { escala, convertir } = useEscala();
@@ -47,7 +47,7 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
           (s) =>
             setDatos((d) => ({
               ...d,
-              [nombre]: s.docs.map((x) => ({ id: x.id, ...x.data() })),
+              [nombre]: mapear(s),
             })),
         ),
     );
@@ -307,7 +307,7 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
           titulo={calificando.u.nombre}
           alCerrar={() => setCalificando(null)}
         >
-          <form onSubmit={calificar} className="flex flex-col gap-3">
+          <form onSubmit={calificar} noValidate className="flex flex-col gap-3">
             {calificando.entrega?.enlace ? (
               <a
                 href={calificando.entrega.enlace}

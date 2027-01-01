@@ -14,7 +14,6 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
   const elegidos = marcados.filter((c) => sinGrupo.some((e) => e.correo === c));
   const nuevo = (miembros) => ({ id: crypto.randomUUID(), miembros });
 
-  // Guarda los cambios y descarta los grupos que quedaron vacíos
   function actualizar(lista) {
     onChange(lista.filter((g) => g.miembros.length));
     setMarcados([]);
@@ -105,7 +104,9 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
               type="number"
               min="2"
               value={tamano}
-              onChange={(e) => setTamano(Number(e.target.value))}
+              onChange={(e) =>
+                setTamano(Math.max(2, Number(e.target.value) || 2))
+              }
               className="bg-neutral-800 p-1 rounded w-14"
             />
             <button
@@ -152,7 +153,6 @@ export default function EditorGrupos({ estudiantes, grupos, onChange }) {
                   onClick={() => quitar(g.id, c)}
                 >
                   <X size={14} />
-                  
                 </button>
               </p>
             ))}

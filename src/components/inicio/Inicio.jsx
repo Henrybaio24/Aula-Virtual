@@ -14,6 +14,7 @@ import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import Agenda from "./Agenda";
 import { Contenido, FormularioSeccion } from "./EditorSeccion";
+import { aviso } from "../ui/Alertas";
 
 export default function Inicio({ irA }) {
   const { usuario } = useAuth();
@@ -42,7 +43,7 @@ export default function Inicio({ irA }) {
       });
       setEditando(null);
     } catch (error) {
-      alert("No se pudo guardar: " + error.message);
+      aviso("No se pudo guardar: " + error.message);
     }
   }
 

@@ -26,14 +26,14 @@ import {
   enlace,
   intentar,
 } from "../ui/Comunes";
-import { confirmar as preguntar } from "../ui/Alertas";
-import { exito } from "../ui/Alertas";
+import { exito, aviso, confirmar as preguntar } from "../ui/Alertas";
 import ListaAvisos, { VistaAviso } from "./Avisos";
+import { formatearFecha } from "../../utils/fechas";
 
 export default function Publicaciones({ tipo, claseId }) {
   const { usuario } = useAuth();
   const [lista, setLista] = useState([]);
-  const [modal, setModal] = useState(null); // { modo: "ver" | "editar" | "nuevo", item }
+  const [modal, setModal] = useState(null);
   const esAviso = tipo === "avisos";
   const esAdmin = usuario.rol === "admin";
   const puedePublicar =
@@ -75,7 +75,7 @@ export default function Publicaciones({ tipo, claseId }) {
     e.preventDefault();
     const d = datosDe(e);
     if (!esAviso && !d.enlace.startsWith("https://"))
-      return alert("El enlace debe empezar con https://");
+      return aviso("El enlace debe empezar con https://");
     intentar(async () => {
       if (modal.item) await updateDoc(doc(db, tipo, modal.item.id), d);
       else
@@ -139,7 +139,7 @@ export default function Publicaciones({ tipo, claseId }) {
               pie={[
                 p.nivelId === "todos" && "📢 General",
                 p.autorNombre,
-                p.fecha?.toDate().toLocaleDateString("es-EC"),
+                formatearFecha(p.fecha),
               ]
                 .filter(Boolean)
                 .join(" · ")}

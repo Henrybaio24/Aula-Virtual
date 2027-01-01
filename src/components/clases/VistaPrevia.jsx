@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { FileText, Play } from "lucide-react";
 
-// Convierte un enlace de Drive, Documentos de Google o YouTube en uno que se puede incrustar
-export function enlacePrevio(url) {
+function enlacePrevio(url) {
   try {
     const u = new URL(url);
     const id = u.pathname.match(/\/d\/([\w-]+)/)?.[1];

@@ -39,24 +39,7 @@ import Periodos from "../components/admin/Periodos";
 import Bienvenida from "../components/inicio/Bienvenida";
 import usePendientes from "../components/inicio/usePendientes";
 import CampanaDocente from "../components/inicio/CampanaDocente";
-
-function Logo() {
-  const [falta, setFalta] = useState(false);
-  return (
-    <span className="size-11 shrink-0 rounded-full bg-[#F7E9CC] border-2 border-[#C9A86C] flex items-center justify-center overflow-hidden">
-      {falta ? (
-        <Code2 className="text-[#0F5A3A]" />
-      ) : (
-        <img
-          src="/logo.jpg"
-          alt=""
-          onError={() => setFalta(true)}
-          className="size-full object-contain p-0.5"
-        />
-      )}
-    </span>
-  );
-}
+import Logo from "../components/ui/Logo";
 
 function Avatar({ nombre }) {
   const [falta, setFalta] = useState(false);

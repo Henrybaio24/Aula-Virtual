@@ -1,19 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Pencil,
-  Upload,
-} from "lucide-react";
+import { CalendarDays, Clock, Pencil } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { boton, campo, datosDe, enlace, intentar } from "../ui/Comunes";
+import { boton } from "../ui/Comunes";
 import BotonVolver from "../ui/BotonVolver";
 
-import { entregarTarea, Companeros, Modalidad } from "../grupos/Grupal";
-import { useEscala } from "../notas/escala";
-import { exito } from "../ui/Alertas";
+import { Modalidad } from "../grupos/Grupal";
 import MiEntrega from "./MiEntrega";
 
 export const fecha = (f) => {
@@ -33,7 +24,6 @@ export default function DetalleTarea({
   volver = "Volver a las tareas",
 }) {
   const { usuario } = useAuth();
-  const { escala, convertir } = useEscala();
   const esProfe = usuario.rol === "profesor";
   const [ahora, setAhora] = useState(Date.now());
 
@@ -72,19 +62,6 @@ export default function DetalleTarea({
     Vencida: "bg-red-600 text-white",
     Pendiente: "bg-[#C9A86C] text-[#121212]",
   }[estado];
-
-  function entregar(e) {
-    e.preventDefault();
-    const { url } = datosDe(e);
-    if (!url.startsWith("https://"))
-      return alert("El enlace debe empezar con https://");
-    if (Date.now() >= limite) return alert("La tarea ya venció");
-    intentar(() =>
-      entregarTarea(tarea, usuario, url).then(() =>
-        exito("Tarea entregada correctamente"),
-      ),
-    );
-  }
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-[#121212] text-[#F7E9CC]">

@@ -13,7 +13,6 @@ import {
   Rejilla,
   Tarjeta,
   boton,
-  enlace,
   finDe,
   intentar,
   useColeccion,
@@ -39,11 +38,11 @@ export default function Pruebas({
     esProfe ? "nivelId" : "estudianteId",
     esProfe ? usuario.nivelId : usuario.correo,
   );
-  const [vista, setVista] = useState(soloVista ?? null); // { modo, id, resultado }
+  const [vista, setVista] = useState(soloVista ?? null);
   const volver = alSalir ? textoVolver : "Volver a las pruebas";
   const cerrar = () => (alSalir ? alSalir() : setVista(null));
   const [, setReloj] = useState(0);
-  // Refresca la pantalla para que la prueba se abra y se cierre a su hora
+
   useEffect(() => {
     const reloj = setInterval(() => setReloj((n) => n + 1), 5000);
     return () => clearInterval(reloj);

@@ -15,7 +15,6 @@ export const calcularNota = (preguntas, puntos) => {
 
 function Cabecera({ titulo, subtitulo, nota, prueba }) {
   const { escala, convertir } = useEscala();
-  // El diagnóstico usa "Calificar sobre" o la suma de los puntos
   const total =
     prueba?.id === "actual"
       ? prueba.sobre || prueba.preguntas.reduce((s, p) => s + p.puntos, 0)
@@ -56,7 +55,15 @@ function RespuestaExtra({ pregunta, texto }) {
 }
 
 // Una pregunta con lo que respondió el estudiante
-function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children, prueba }) {
+function Pregunta({
+  numero,
+  pregunta,
+  respuesta,
+  correcta,
+  puntos,
+  children,
+  prueba,
+}) {
   const completo = Number(puntos) === pregunta.puntos;
   const borde =
     puntos === ""
@@ -66,7 +73,7 @@ function Pregunta({ numero, pregunta, respuesta, correcta, puntos, children, pru
         : Number(puntos) > 0
           ? "border-[#C9A86C]"
           : "border-red-500";
-  
+
   const { escala } = useEscala();
   const total = prueba.id === "actual" ? prueba.sobre : escala;
   const ver = (n) => valorDe(prueba.preguntas, n, total);
@@ -169,7 +176,7 @@ export function RevisionProfesor({
         prueba={prueba}
         nota={calcularNota(prueba.preguntas, puntos)}
       />
-      <form onSubmit={guardar} className="flex flex-col gap-4">
+      <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
         {prueba.preguntas.map((p, i) => (
           <Pregunta
             key={i}
@@ -209,7 +216,9 @@ export function RevisionProfesor({
           placeholder="Comentario para el estudiante (opcional)"
           className={campo}
         />
-        <button className={`${boton} text-lg font-bold`}><Save size={16} /> Guardar nota</button>
+        <button className={`${boton} text-lg font-bold`}>
+          <Save size={16} /> Guardar nota
+        </button>
       </form>
     </PantallaCompleta>
   );

@@ -12,6 +12,7 @@ import {
   useColeccion,
   usePeriodo,
 } from "../ui/Comunes";
+import { formatearFecha } from "../../utils/fechas";
 
 const estados = {
   P: ["Presente", "bg-[#22C55E] text-[#121212]"],
@@ -19,6 +20,7 @@ const estados = {
   F: ["Falta", "bg-red-600 text-white"],
   J: ["Justificado", "bg-[#00B8FF] text-[#121212]"],
 };
+
 const celda = "p-2 border-b border-neutral-800";
 
 export default function Asistencia() {
@@ -79,7 +81,7 @@ export default function Asistencia() {
     });
   }
 
-  const mes = new Date(`${fecha}T00:00`).toLocaleDateString("es-EC", {
+  const mes = formatearFecha(`${fecha}T00:00`, {
     month: "long",
     year: "numeric",
   });
