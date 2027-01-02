@@ -11,8 +11,9 @@ import { useEscala } from "./escala";
 import { descargarPDF, descargarExcel } from "./reportes";
 import { usePeriodo, boton, celdaBase as celda } from "../ui/Comunes";
 import { formatearFecha } from "../../utils/fechas";
+import { faltas } from "./faltas";
 
-function useNotas(filtro, valor) {
+function useNotas(filtro, valor, estudiantes) {
   const { usuario } = useAuth();
   const tareas = useColeccion("tareas", "nivelId", usuario.nivelId);
   const pruebas = useColeccion("pruebas", "nivelId", usuario.nivelId);
@@ -59,10 +60,12 @@ function useNotas(filtro, valor) {
       ];
     });
 
+  const f = faltas({ tareas, pruebas, entregas, resultados, estudiantes });
+
   return [
-    ...armar(entregas, tareas, "tareaId", "Tarea"),
-    ...armar(resultados, pruebas, "pruebaId", "Prueba"),
-  ].sort((a, b) => (b.fecha ?? 0) - (a.fecha ?? 0)); // las más recientes primero
+    ...armar([...entregas, ...f.tareas], tareas, "tareaId", "Tarea"),
+    ...armar([...resultados, ...f.pruebas], pruebas, "pruebaId", "Prueba"),
+  ].sort((a, b) => (b.fecha ?? 0) - (a.fecha ?? 0));
 }
 
 function Tabla({ columnas, children, alto = "max-h-[60vh]" }) {
@@ -125,7 +128,7 @@ function Detalle({ notas, alto }) {
 function NotasEstudiante() {
   const { escala, convertir, promediar: promedio } = useEscala();
   const { usuario } = useAuth();
-  const notas = useNotas("estudianteId", usuario.correo);
+  const notas = useNotas("estudianteId", usuario.correo, [usuario]);
 
   return (
     <div className="w-full max-w-none! px-4 flex flex-col gap-4">
@@ -144,13 +147,13 @@ function NotasDocente() {
   const { escala, convertir, promediar: promedio } = useEscala();
   const { usuario } = useAuth();
   const usuarios = useColeccion("usuarios", "nivelId", usuario.nivelId);
-  const notas = useNotas("nivelId", usuario.nivelId);
+  const estudiantes = usuarios.filter((u) => u.rol === "estudiante");
+  const notas = useNotas("nivelId", usuario.nivelId, estudiantes);
   const [buscar, setBuscar] = useState("");
   const [curso, setCurso] = useState("");
   const [paralelo, setParalelo] = useState("");
   const [elegido, setElegido] = useState(null);
 
-  const estudiantes = usuarios.filter((u) => u.rol === "estudiante");
   const opciones = (campoDato) =>
     [...new Set(estudiantes.map((u) => u[campoDato]).filter(Boolean))].sort();
   const filas = estudiantes

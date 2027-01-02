@@ -105,6 +105,9 @@ export default function Entregas({ claseInicial = "", tareaInicial = "" }) {
     const { nota, comentario, todos } = Object.fromEntries(
       new FormData(e.target),
     );
+    const valor = Number(nota);
+    if (nota.trim() === "" || !(valor >= 0 && valor <= escala))
+      return aviso(`Escribe una nota entre 0 y ${escala}`);
     const correos = todos ? grupo.miembros : [calificando.u.correo];
     const calificacion = {
       nota: (Number(nota) * 10) / escala,

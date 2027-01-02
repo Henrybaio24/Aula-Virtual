@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Mail,
+  Save,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -25,6 +26,7 @@ import { RevisionProfesor, calcularNota } from "../pruebas/Revision";
 import { boton, campo, intentar, useColeccion, celda } from "../ui/Comunes";
 import { exito, aviso, confirmar as preguntar } from "../ui/Alertas";
 import { esquemaCorreo, validarConZod } from "../../utils/validaciones";
+import Modal from "../ui/Modal";
 
 export default function PanelDiagnostico() {
   const { usuario } = useAuth();
@@ -35,8 +37,12 @@ export default function PanelDiagnostico() {
   const [clave, setClave] = useState(null);
   const [editando, setEditando] = useState(false);
   const [revisando, setRevisando] = useState(null);
+  const [editandoCorreo, setEditandoCorreo] = useState(null);
+  const [correoTemp, setCorreoTemp] = useState("");
 
-  const esAdmin = usuario.rol === "admin";
+  const esAdmin =
+    usuario.rol === "admin" ||
+    (usuario.rol === "profesor" && usuario.gestor === true);
   const [oculto, setOculto] = useState(false);
 
   useEffect(
@@ -85,7 +91,7 @@ export default function PanelDiagnostico() {
 
     if (a.nota !== undefined) return mostrar(a.nota);
     if (!clave) return "—";
-    if (prueba.preguntas.some((p) => p.tipo === "texto"))
+    if (prueba.preguntas.some((p) => ["texto", "codigo"].includes(p.tipo)))
       return "Por calificar";
     const puntos = prueba.preguntas.map((p, i) =>
       a.respuestas[i] === clave[i] ? p.puntos : 0,
@@ -121,21 +127,24 @@ export default function PanelDiagnostico() {
     });
   }
 
-  function editarCorreo(a) {
-    const nuevo = window.prompt(
-      `Editar correo de ${a.nombre} (déjalo vacío para borrarlo):`,
-      a.correo ?? "",
-    );
-    if (nuevo === null) return;
+  function abrirModalCorreo(a) {
+    setEditandoCorreo(a);
+    setCorreoTemp(a.correo ?? "");
+  }
 
-    const res = validarConZod(esquemaCorreo, nuevo);
+  function guardarCorreo(e) {
+    e.preventDefault();
+    if (!editandoCorreo) return;
+
+    const res = validarConZod(esquemaCorreo, correoTemp);
     if (!res.ok) return aviso(res.error);
 
     intentar(async () => {
-      await updateDoc(doc(db, "aspirantes", a.id), {
+      await updateDoc(doc(db, "aspirantes", editandoCorreo.id), {
         correo: res.datos,
       });
       exito(res.datos ? "Correo actualizado" : "Correo eliminado");
+      setEditandoCorreo(null);
     });
   }
 
@@ -307,9 +316,9 @@ export default function PanelDiagnostico() {
                       <span>{a.correo || "Sin correo"}</span>
                       <button
                         type="button"
-                        onClick={() => editarCorreo(a)}
+                        onClick={() => abrirModalCorreo(a)}
                         title="Editar correo"
-                        className="hover:opacity-100"
+                        className="hover:opacity-100 cursor-pointer"
                       >
                         <Pencil size={12} />
                       </button>
@@ -406,6 +415,34 @@ export default function PanelDiagnostico() {
           <p className="p-4">Nadie ha rendido todavía.</p>
         )}
       </div>
+
+      {editandoCorreo && (
+        <Modal
+          titulo={`Editar correo de ${editandoCorreo.nombre}`}
+          alCerrar={() => setEditandoCorreo(null)}
+        >
+          <form
+            onSubmit={guardarCorreo}
+            noValidate
+            className="flex flex-col gap-3"
+          >
+            <p className="text-sm opacity-70">
+              Déjalo vacío si deseas borrar el correo guardado.
+            </p>
+            <input
+              type="email"
+              value={correoTemp}
+              onChange={(e) => setCorreoTemp(e.target.value)}
+              placeholder="Correo de Gmail"
+              autoFocus
+              className={campo}
+            />
+            <button type="submit" className={boton}>
+              <Save size={16} /> Guardar correo
+            </button>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

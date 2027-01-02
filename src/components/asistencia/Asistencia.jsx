@@ -38,7 +38,7 @@ export default function Asistencia() {
   const estudiantes = usuarios
     .filter((u) => u.rol === "estudiante" && u.activo)
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const guardado = dias.find((d) => d.fecha === fecha);
+  const guardado = todos.find((d) => d.fecha === fecha);
   const marca = (correo) =>
     cambios[correo] ?? guardado?.registros[correo] ?? "P";
 

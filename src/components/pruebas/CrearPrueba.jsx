@@ -1,7 +1,7 @@
 import { estilos } from "../ui/Boton";
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, writeBatch } from "firebase/firestore";
-import { Plus, Trash2, Save } from "lucide-react";
+import { Plus, Trash2, Save, Lock, LockOpen } from "lucide-react";
 import { db } from "../../config/firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import PantallaCompleta from "../ui/PantallaCompleta";
@@ -36,6 +36,22 @@ const nueva = (tipo) => ({
   ...iniciar(tipo),
 });
 
+// Las manuales conservan su valor; las bloqueadas se reparten el resto
+function repartir(preguntas, total) {
+  const auto = preguntas.filter((p) => !p.manual);
+  const fijo = preguntas
+    .filter((p) => p.manual)
+    .reduce((s, p) => s + Math.round(Number(p.puntos) * 100), 0);
+  const resto = Math.round(total * 100) - fijo;
+  const base = Math.floor(resto / auto.length);
+
+  return preguntas.map((p) => {
+    if (p.manual) return Number(p.puntos);
+    const extra = p === auto[auto.length - 1] ? resto - base * auto.length : 0;
+    return (base + extra) / 100;
+  });
+}
+
 export default function CrearPrueba({
   claseId,
   prueba,
@@ -58,9 +74,10 @@ export default function CrearPrueba({
   const [categoria, setCategoria] = useState(prueba?.categoria ?? "Formativa");
   const [sobre, setSobre] = useState(prueba?.sobre ?? "");
   const [nuevaId, setNuevaId] = useState(null);
-  const suma = preguntas.reduce((s, p) => s + Number(p.puntos), 0);
   const { escala } = useEscala();
-  const total = diagnostico ? Number(sobre) || suma : escala;
+  const total = diagnostico ? Number(sobre) || escala : escala;
+  const valores = repartir(preguntas, total);
+  const suma = Math.round(valores.reduce((a, b) => a + b, 0) * 100) / 100;
 
   // Baja hasta la pregunta recién creada y pone el cursor en ella
   useEffect(() => {
@@ -88,6 +105,16 @@ export default function CrearPrueba({
           opciones: p.opciones,
           ...cargar(p, clave[i]),
           id: Math.random(),
+          // Pruebas antiguas con pesos distintos: conserva lo que valía cada una
+          ...(p.manual === undefined &&
+            prueba.preguntas.some((x) => x.puntos !== p.puntos) && {
+              manual: i < prueba.preguntas.length - 1,
+              puntos: valorDe(
+                prueba.preguntas,
+                p.puntos,
+                Number(prueba.sobre) || escala,
+              ),
+            }),
         })),
       );
       setCargada(true);
@@ -120,9 +147,13 @@ export default function CrearPrueba({
 
     if (!preguntas.length) return aviso("Agrega al menos una pregunta");
     for (const [i, p] of preguntas.entries()) {
+      if (!(valores[i] > 0))
+        return aviso(`Pregunta ${i + 1}: el valor debe ser mayor que 0`);
       const error = validar(p);
       if (error) return aviso(`Pregunta ${i + 1}: ${error}`);
     }
+    if (suma !== total)
+      return aviso(`Las preguntas suman ${suma} y deben sumar ${total}`);
 
     setGuardando(true);
     intentar(async () => {
@@ -140,11 +171,12 @@ export default function CrearPrueba({
           cierra: new Date(cierra),
         }),
         minutos: res.datos.minutos,
-        ...(diagnostico && { sobre: Number(sobre) || null }),
+        ...(diagnostico && { sobre: total }),
         preguntas: preguntas.map((p, i) => ({
           tipo: p.tipo,
           enunciado: p.enunciado.trim(),
-          puntos: Number(p.puntos),
+          puntos: valores[i],
+          manual: Boolean(p.manual),
           ...partes[i].datos,
         })),
       };
@@ -212,7 +244,7 @@ export default function CrearPrueba({
                 type="number"
                 value={sobre}
                 onChange={(e) => setSobre(e.target.value)}
-                placeholder={`Suma de puntos: ${suma}`}
+                placeholder={`Por defecto: ${escala}`}
                 className={campo}
               />
             </label>
@@ -281,8 +313,7 @@ export default function CrearPrueba({
 
           <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
             <p className="text-sm opacity-70">
-              {preguntas.length} preguntas ·{" "}
-              {preguntas.reduce((s, p) => s + Number(p.puntos), 0)} puntos
+              {preguntas.length} preguntas · suman {suma} de {total}
             </p>
             <button
               disabled={guardando}
@@ -314,16 +345,33 @@ export default function CrearPrueba({
                 </h3>
                 <div className="flex items-center gap-3">
                   <label className="text-sm flex items-center gap-2">
-                    Puntos
+                    Vale
                     <input
                       type="number"
-                      value={p.puntos}
+                      step="any"
+                      value={p.manual ? p.puntos : valores[n]}
+                      readOnly={!p.manual}
                       onChange={(e) =>
                         cambiar(p.id, { puntos: e.target.value })
                       }
-                      className="bg-neutral-800 px-2 py-1 rounded w-16"
+                      className={`bg-neutral-800 px-2 py-1 rounded w-20 ${p.manual ? "" : "opacity-60"}`}
                     />
                   </label>
+                  <button
+                    type="button"
+                    aria-label={
+                      p.manual ? "Volver a automático" : "Cambiar manualmente"
+                    }
+                    title={
+                      p.manual ? "Volver a automático" : "Cambiar manualmente"
+                    }
+                    onClick={() =>
+                      cambiar(p.id, { manual: !p.manual, puntos: valores[n] })
+                    }
+                    className="cursor-pointer"
+                  >
+                    {p.manual ? <LockOpen size={18} /> : <Lock size={18} />}
+                  </button>
                   <button
                     type="button"
                     aria-label="Eliminar pregunta"
@@ -336,9 +384,6 @@ export default function CrearPrueba({
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-[#C9A86C]">
-                Vale {valorDe(preguntas, p.puntos, total)} de {total}
-              </p>
               <textarea
                 value={p.enunciado}
                 onChange={(e) => cambiar(p.id, { enunciado: e.target.value })}

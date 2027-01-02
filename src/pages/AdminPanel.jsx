@@ -232,6 +232,8 @@ export default function AdminPanel() {
     }
   }
 
+  const ordenRol = { admin: 1, profesor: 2, asistente: 3, estudiante: 4 };
+
   const filas = ordenar(
     datos[vista].filter((x) =>
       [x.nombre, x.correo, x.curso, x.paralelo, x.especialidad]
@@ -239,7 +241,7 @@ export default function AdminPanel() {
         .toLowerCase()
         .includes(buscar.toLowerCase()),
     ),
-  );
+  ).sort((a, b) => (ordenRol[a.rol] ?? 5) - (ordenRol[b.rol] ?? 5));
 
   const columnas = esUsuarios
     ? [

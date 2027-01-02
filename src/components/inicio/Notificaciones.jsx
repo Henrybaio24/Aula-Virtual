@@ -24,6 +24,17 @@ import { PanelLateral } from "../ui/PanelLateral";
 const DIA = 24 * 60 * 60 * 1000;
 const reciente = (p) => !p.fecha || Date.now() - p.fecha.toDate() < 30 * DIA;
 const ms = (f) => f?.toMillis?.() ?? f ?? 0;
+const cuandoSalio = (t) => {
+  if (!t || t > Date.now()) return "";
+  const dia = (f) => new Date(f).setHours(0, 0, 0, 0);
+  const dias = Math.round((dia(Date.now()) - dia(t)) / DIA);
+  if (dias === 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  return new Date(t).toLocaleDateString("es-EC", {
+    day: "numeric",
+    month: "short",
+  });
+};
 const colores = {
   "Tarea por vencer": "bg-red-600 text-white",
   "Prueba sin terminar": "bg-red-600 text-white",
@@ -273,8 +284,14 @@ export default function Notificaciones({ irA }) {
                       <n.Icono size={18} />
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-xs text-[#C9A86C]">
+                      <span className="flex justify-between gap-2 text-xs text-[#C9A86C]">
                         {n.titulo}
+                        {!n.titulo.includes("calificada") &&
+                          n.titulo !== "Prueba reabierta" && (
+                            <span className="opacity-70">
+                              {cuandoSalio(n.cuando)}
+                            </span>
+                          )}
                       </span>
                       <span className="block font-bold truncate">
                         {n.texto}

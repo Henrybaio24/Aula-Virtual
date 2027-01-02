@@ -6,6 +6,9 @@ import { useEscala } from "../notas/escala";
 
 import { extras } from "./tiposExtra";
 import { valorDe } from "./Cuestionario";
+import { aviso } from "../ui/Alertas";
+
+const esManual = (p) => ["texto", "codigo"].includes(p.tipo);
 
 export const calcularNota = (preguntas, puntos) => {
   const total = preguntas.reduce((s, p) => s + p.puntos, 0);
@@ -37,6 +40,8 @@ function Cabecera({ titulo, subtitulo, nota, prueba }) {
 // Muestra la respuesta de los tipos nuevos
 function RespuestaExtra({ pregunta, texto }) {
   if (!texto) return <p>(sin respuesta)</p>;
+  if (pregunta.tipo === "codigo")
+    return <pre className="whitespace-pre-wrap font-mono text-xs">{texto}</pre>;
   const partes = texto.split(" | ");
 
   if (pregunta.tipo === "emparejar")
@@ -154,7 +159,7 @@ export function RevisionProfesor({
     prueba.preguntas.map(
       (p, i) =>
         resultado.puntos?.[i] ??
-        (p.tipo === "texto"
+        (esManual(p)
           ? ""
           : resultado.respuestas[i] === clave[i]
             ? p.puntos
@@ -165,6 +170,11 @@ export function RevisionProfesor({
 
   function guardar(e) {
     e.preventDefault();
+    for (const [i, p] of prueba.preguntas.entries()) {
+      const n = Number(puntos[i]);
+      if (esManual(p) && (puntos[i] === "" || !(n >= 0 && n <= p.puntos)))
+        return aviso(`Pregunta ${i + 1}: pon un valor entre 0 y ${p.puntos}`);
+    }
     alGuardar(resultado, puntos.map(Number), comentario);
   }
 
@@ -187,14 +197,14 @@ export function RevisionProfesor({
             puntos={puntos[i]}
             prueba={prueba}
           >
-            {p.tipo === "texto" && (
+            {esManual(p) && (
               <label className="flex items-center gap-2 text-sm">
                 Puntos que le das
                 <input
                   type="number"
                   min="0"
                   max={p.puntos}
-                  step="0.5"
+                  step="0.01"
                   required
                   value={puntos[i]}
                   onChange={(e) =>
@@ -231,6 +241,7 @@ export function RevisionEstudiante({ prueba, resultado, volver, alVolver }) {
         titulo={prueba.titulo}
         subtitulo="Revisión de tu prueba"
         nota={resultado.nota}
+        prueba={prueba}
       />
       {resultado.comentario && (
         <p className="border border-[#00B8FF] rounded-xl p-4">

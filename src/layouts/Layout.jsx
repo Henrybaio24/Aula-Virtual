@@ -78,11 +78,11 @@ export default function Layout() {
   const pendientes = usePendientes(usuario, diagOculto);
 
   useEffect(() => {
-    if (usuario.rol !== "profesor") return;
+    if (usuario.rol !== "profesor" || usuario.gestor) return;
     return onSnapshot(doc(db, "diagnostico", "config"), (s) =>
       setDiagOculto(s.data()?.oculto ?? false),
     );
-  }, [usuario.rol]);
+  }, [usuario.rol, usuario.gestor]);
 
   useEffect(() => {
     if (!conNivel || !usuario.nivelId) return;

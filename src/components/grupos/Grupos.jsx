@@ -25,9 +25,9 @@ export default function Grupos() {
 
   // Se guarda solo con cada cambio
   const guardar = (lista) =>
-    setDoc(doc(db, "grupos", usuario.nivelId), { grupos: lista }).catch(
-      (error) => aviso("No se pudo guardar: " + error.message, "error"),
-    ).then(() => exito("Guardado correctamente"));
+    setDoc(doc(db, "grupos", usuario.nivelId), { grupos: lista })
+      .then(() => exito("Guardado correctamente"))
+      .catch((error) => aviso("No se pudo guardar: " + error.message, "error"));
 
   return (
     <div className="w-full max-w-none! px-4 flex flex-col gap-4">

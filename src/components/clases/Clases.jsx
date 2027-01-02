@@ -106,7 +106,7 @@ export default function Clases() {
     const delNivel = where("nivelId", "==", usuario.nivelId);
     const bajas = [
       onSnapshot(query(collection(db, "pruebas"), delNivel), (s) => {
-        setLista(datos(s));
+        pruebas = datos(s);
         sumar();
       }),
       onSnapshot(

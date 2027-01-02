@@ -109,8 +109,9 @@ export default function ResolverPrueba({ prueba, resultado, alCerrar }) {
         aviso={
           !enLinea && (
             <p className="rounded-xl bg-red-600 text-white p-3 text-center">
-              Sin conexión. Tus respuestas están guardadas. No cierres ni
-              recargues la página.
+              Sin conexión. Tus respuestas están guardadas en este equipo. No
+              cierres la página y recupera la conexión pronto: pasado el tiempo,
+              el envío puede ser rechazado.
             </p>
           )
         }

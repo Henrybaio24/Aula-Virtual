@@ -54,6 +54,12 @@ export default function Tareas({ claseId }) {
     e.preventDefault();
     const res = validarConZod(esquemaTarea, datosDe(e));
     if (!res.ok) return aviso(res.error);
+    const antes = modal.item?.fechaLimite.toDate().getTime();
+    if (
+      res.datos.fechaLimite <= new Date() &&
+      res.datos.fechaLimite.getTime() !== antes
+    )
+      return aviso("La fecha límite debe ser futura");
 
     const { sinGrupo, datos } = seleccion.current;
     if (sinGrupo) return aviso("Todos deben tener grupo o trabajar solos");

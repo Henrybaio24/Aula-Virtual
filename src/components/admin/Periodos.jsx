@@ -29,6 +29,7 @@ import {
   esquemaPeriodoCierre,
   validarConZod,
 } from "../../utils/validaciones";
+import { faltas } from "../notas/faltas";
 
 const leer = async (nombre) =>
   (await getDocs(collection(db, nombre))).docs.map((d) => ({
@@ -140,11 +141,29 @@ export default function Periodos() {
           ...configs.find((c) => c.id === n.id),
         };
         const delNivel = usuarios.filter((u) => u.nivelId === n.id);
+        const f = faltas({
+          tareas: tareas.filter(
+            (t) => t.nivelId === n.id && actividades.has(t.id),
+          ),
+          pruebas: pruebas.filter(
+            (p) => p.nivelId === n.id && actividades.has(p.id),
+          ),
+          entregas,
+          resultados,
+          estudiantes: delNivel
+            .filter((u) => u.rol === "estudiante")
+            .map((u) => ({ ...u, correo: u.id })),
+        });
+        const notasNivel = [
+          ...notas,
+          ...f.tareas.map((x) => ({ ...x, actividad: x.tareaId })),
+          ...f.pruebas.map((x) => ({ ...x, actividad: x.pruebaId })),
+        ];
         const estudiantes = delNivel
           .filter((u) => u.rol === "estudiante")
           .sort((a, b) => a.nombre.localeCompare(b.nombre))
           .map((u) => {
-            const propias = notas
+            const propias = notasNivel
               .filter((x) => x.estudianteId === u.id)
               .map((x) => ({
                 nota: x.nota,
